@@ -22,7 +22,7 @@ jdkprovider-plugin = "0.11.0"
 jmh-plugin = "0.7.4"
 jreleaser-plugin = "1.27.0"
 sonar-plugin = "7.6.0.18749"
-spotbugs-plugin = "6.5.13"
+spotbugs-plugin = "6.5.15"
 test-logger-plugin = "4.0.0"
 
 [libraries]
