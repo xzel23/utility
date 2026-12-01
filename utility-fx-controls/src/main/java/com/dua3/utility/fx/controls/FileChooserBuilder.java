@@ -16,21 +16,24 @@ package com.dua3.utility.fx.controls;
 
 import com.dua3.utility.io.IoUtil;
 import com.dua3.utility.lang.LangUtil;
-import org.jspecify.annotations.Nullable;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.SequencedMap;
+import java.util.Set;
 
 /**
  * Builder for file open/save dialogs.
@@ -44,8 +47,8 @@ public class FileChooserBuilder {
     private Path initialDir = IoUtil.getUserHome();
     private @Nullable String title = null;
     private @Nullable String initialFileName = null;
-    private List<ExtensionFilter> filters = new ArrayList<>();
-    private @Nullable ExtensionFilter selectedFilter = null;
+    private SequencedMap<FilterKey, ExtensionFilter> filters = new LinkedHashMap<>();
+    private @Nullable FilterKey selectedFilter = null;
 
     FileChooserBuilder(@Nullable Window parentWindow) {
         this.parentWindow = parentWindow;
@@ -61,13 +64,12 @@ public class FileChooserBuilder {
         return Optional.ofNullable(chooser.showOpenDialog(parentWindow)).map(File::toPath);
     }
 
-    private FileChooser build() {
+    FileChooser build() {
         FileChooser chooser = new FileChooser();
 
         LangUtil.applyIfNonNull(title, chooser::setTitle);
 
-        chooser.getExtensionFilters().setAll(filters);
-        LangUtil.applyIfNonNull(selectedFilter, chooser::setSelectedExtensionFilter);
+        configureFilters(chooser);
 
         Controls.setInitialDirectory(chooser::setInitialDirectory, initialDir);
         LOG.trace("initial directory: {}", chooser::getInitialDirectory);
@@ -75,6 +77,49 @@ public class FileChooserBuilder {
         LangUtil.applyIfNonNull(initialFileName, chooser::setInitialFileName);
 
         return chooser;
+    }
+
+    private void configureFilters(FileChooser chooser) {
+        // AppKit removes duplicate popup titles, so JavaFX can report the wrong filter index.
+        Set<String> reservedDescriptions = new HashSet<>();
+        filters.keySet().forEach(key -> reservedDescriptions.add(key.description()));
+        Set<String> usedDescriptions = new HashSet<>();
+        ExtensionFilter selection = null;
+
+        for (var entry : filters.entrySet()) {
+            FilterKey key = entry.getKey();
+            ExtensionFilter filter = entry.getValue();
+            String description = key.description();
+            if (!usedDescriptions.add(description)) {
+                int suffix = 2;
+                String uniqueDescription;
+                do {
+                    uniqueDescription = description + " (" + suffix++ + ")";
+                } while (!reservedDescriptions.add(uniqueDescription));
+                LOG.warn("Duplicate file chooser filter description '{}' for extensions {}. Displaying it as '{}'.",
+                        description, key.extensions(), uniqueDescription);
+                filter = new ExtensionFilter(uniqueDescription, key.extensions());
+            }
+            chooser.getExtensionFilters().add(filter);
+            if (key.equals(selectedFilter)) {
+                selection = filter;
+            }
+        }
+
+        chooser.setSelectedExtensionFilter(selection);
+    }
+
+    private static void addFilter(SequencedMap<FilterKey, ExtensionFilter> filters, ExtensionFilter filter) {
+        FilterKey key = new FilterKey(filter);
+        if (filters.putIfAbsent(key, filter) != null) {
+            LOG.warn("Ignoring duplicate file chooser filter '{}' for extensions {}.", key.description(), key.extensions());
+        }
+    }
+
+    private record FilterKey(String description, List<String> extensions) {
+        private FilterKey(ExtensionFilter filter) {
+            this(filter.getDescription(), filter.getExtensions());
+        }
     }
 
     /**
@@ -158,8 +203,7 @@ public class FileChooserBuilder {
      * @return this instance
      */
     public FileChooserBuilder addFilter(String name, String... pattern) {
-        ExtensionFilter f = new ExtensionFilter(name, pattern);
-        filters.add(f);
+        addFilter(filters, new ExtensionFilter(name, pattern));
         return this;
     }
 
@@ -172,7 +216,9 @@ public class FileChooserBuilder {
      * @return this instance
      */
     public FileChooserBuilder filter(Collection<ExtensionFilter> filters) {
-        this.filters = new ArrayList<>(filters);
+        SequencedMap<FilterKey, ExtensionFilter> replacement = new LinkedHashMap<>();
+        filters.forEach(filter -> addFilter(replacement, filter));
+        this.filters = replacement;
         return this;
     }
 
@@ -185,21 +231,28 @@ public class FileChooserBuilder {
      * @return this instance
      */
     public FileChooserBuilder filter(ExtensionFilter... filters) {
-        this.filters = new ArrayList<>(List.of(filters)); // list must be mutable!
-        return this;
+        return filter(List.of(filters));
     }
 
     /**
      * Set selected filter.
      * <p>
-     * The filter is appended to the list of filters if not present.
+     * The dialog reuses an existing filter with the same description and extensions,
+     * or appends the selected filter if there is no match.
      *
-     * @param f the selected filter
+     * @param filter the selected filter
      * @return this instance
      */
-    public FileChooserBuilder selectedFilter(@Nullable ExtensionFilter f) {
-        this.selectedFilter = f;
-        LangUtil.addIf(f != null && !filters.contains(f), filters, f);
+    public FileChooserBuilder selectedFilter(@Nullable ExtensionFilter filter) {
+        if (filter == null) {
+            selectedFilter = null;
+        } else {
+            FilterKey key = new FilterKey(filter);
+            selectedFilter = key;
+            if (filters.putIfAbsent(key, filter) != null) {
+                LOG.debug("Reusing file chooser filter '{}' for extensions {}.", key.description(), key.extensions());
+            }
+        }
         return this;
     }
 

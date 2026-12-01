@@ -1,5 +1,6 @@
 package com.dua3.utility.fx.controls;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import javafx.application.Platform;
 import javafx.geometry.Dimension2D;
 import javafx.geometry.Rectangle2D;
@@ -235,6 +236,7 @@ class PinBoardTest extends FxTestBase {
 
             scene.addPostLayoutPulseListener(new Runnable() {
                 @Override
+                @SuppressFBWarnings("FE_FLOATING_POINT_EQUALITY")
                 public void run() {
                     if (pane.getScaleX() != 0.5) {
                         return;

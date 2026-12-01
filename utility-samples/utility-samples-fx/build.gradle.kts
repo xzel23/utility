@@ -49,6 +49,11 @@ fun createJavaFxRunTask(taskName: String, mainClassName: String, taskDescription
 }
 
 createJavaFxRunTask(
+    "runFileChooserSample",
+    "com.dua3.utility.samples.fx.FileChooserSample",
+    "Run the FileChooser sample application."
+)
+createJavaFxRunTask(
     "runFxDialogSample",
     "com.dua3.utility.samples.fx.FxDialogSample",
     "Run the DialogSample application."

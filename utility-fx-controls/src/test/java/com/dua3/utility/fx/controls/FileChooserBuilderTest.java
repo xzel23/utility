@@ -1,5 +1,6 @@
 package com.dua3.utility.fx.controls;
 
+import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -10,7 +11,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * Tests for the {@link FileChooserBuilder} class.
@@ -183,21 +186,68 @@ class FileChooserBuilderTest extends FxTestBase {
     @Test
     void testSelectedFilterNotInList() throws Exception {
         runOnFxThreadAndWait(() -> {
-            // Create a builder
-            FileChooserBuilder builder = Dialogs.chooseFile(null);
-
-            // Create filters
             ExtensionFilter textFilter = new ExtensionFilter("Text Files", "*.txt");
             ExtensionFilter imageFilter = new ExtensionFilter("Image Files", "*.png", "*.jpg", "*.gif");
             ExtensionFilter audioFilter = new ExtensionFilter("Audio Files", "*.mp3", "*.wav");
 
-            // Set filters and a selected filter that's not in the list
-            builder.filter(textFilter, imageFilter);
-            builder.selectedFilter(audioFilter);
+            FileChooser chooser = Dialogs.chooseFile(null)
+                    .filter(textFilter, imageFilter)
+                    .selectedFilter(audioFilter)
+                    .build();
 
-            // We can't directly test the effect since we can't access the internal FileChooser
-            // But we can verify the builder is still valid
-            assertNotNull(builder);
+            assertEquals(List.of(textFilter, imageFilter, audioFilter), chooser.getExtensionFilters());
+            assertSame(audioFilter, chooser.getSelectedExtensionFilter());
+        });
+    }
+
+    @Test
+    void testSelectedEquivalentFilterReusesExistingFilter() throws Exception {
+        runOnFxThreadAndWait(() -> {
+            ExtensionFilter allFiles = new ExtensionFilter("All Files", "*.*");
+            ExtensionFilter pdfFiles = new ExtensionFilter("PDF Files", "*.pdf");
+
+            FileChooser chooser = Dialogs.chooseFile(null)
+                    .filter(allFiles, pdfFiles)
+                    .selectedFilter(new ExtensionFilter("All Files", "*.*"))
+                    .build();
+
+            assertEquals(List.of(allFiles, pdfFiles), chooser.getExtensionFilters());
+            assertSame(allFiles, chooser.getSelectedExtensionFilter());
+        });
+    }
+
+    @Test
+    void testDuplicateFiltersPreserveTheFirstFilter() throws Exception {
+        runOnFxThreadAndWait(() -> {
+            ExtensionFilter allFiles = new ExtensionFilter("All Files", "*.*");
+            ExtensionFilter pdfFiles = new ExtensionFilter("PDF Files", "*.pdf");
+
+            FileChooser chooser = Dialogs.chooseFile(null)
+                    .filter(allFiles, pdfFiles, new ExtensionFilter("All Files", "*.*"))
+                    .addFilter("PDF Files", "*.pdf")
+                    .build();
+
+            assertEquals(List.of(allFiles, pdfFiles), chooser.getExtensionFilters());
+        });
+    }
+
+    @Test
+    void testDifferentFiltersWithTheSameDescriptionRemainSelectable() throws Exception {
+        runOnFxThreadAndWait(() -> {
+            ExtensionFilter pdfFiles = new ExtensionFilter("Documents", "*.pdf");
+            ExtensionFilter afpFiles = new ExtensionFilter("Documents", "*.afp");
+            ExtensionFilter textFiles = new ExtensionFilter("Documents (2)", "*.txt");
+
+            FileChooser chooser = Dialogs.chooseFile(null)
+                    .filter(pdfFiles, afpFiles, textFiles)
+                    .selectedFilter(new ExtensionFilter("Documents", "*.afp"))
+                    .build();
+
+            List<ExtensionFilter> filters = chooser.getExtensionFilters();
+            assertEquals(List.of("Documents", "Documents (3)", "Documents (2)"),
+                    filters.stream().map(ExtensionFilter::getDescription).toList());
+            assertEquals(afpFiles.getExtensions(), filters.get(1).getExtensions());
+            assertSame(filters.get(1), chooser.getSelectedExtensionFilter());
         });
     }
 }
