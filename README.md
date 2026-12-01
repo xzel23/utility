@@ -239,6 +239,7 @@ could not be loaded.
 
 - fix FileChooserBuilder handling of duplicate filters (fixes AIOOBE on macOS); a warning is now logged instead when 
   duplicate filters are used
+- add FileFilters utility for extension filters in fx-controls
 - update Gradle wrapper and spotbugs
 
 ## 25.2.5

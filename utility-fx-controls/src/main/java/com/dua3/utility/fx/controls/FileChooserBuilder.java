@@ -203,7 +203,7 @@ public class FileChooserBuilder {
      * @return this instance
      */
     public FileChooserBuilder addFilter(String name, String... pattern) {
-        addFilter(filters, new ExtensionFilter(name, pattern));
+        addFilter(filters, FileFilters.createExtensionFilter(name, pattern));
         return this;
     }
 
