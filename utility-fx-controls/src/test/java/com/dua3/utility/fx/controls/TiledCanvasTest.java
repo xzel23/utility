@@ -41,6 +41,8 @@ class TiledCanvasTest extends FxTestBase {
             try {
                 assertSeamlessTiles(canvas, parent, window, edge, 1.0, 0.35);
                 assertSeamlessTiles(canvas, parent, window, edge, 0.79, 0.65);
+                assertSeamlessTiles(canvas, parent, window, edge, 0.5, 0.1);
+                assertSeamlessTiles(canvas, parent, window, edge, 0.9, 0.9);
             } finally {
                 window.close();
             }

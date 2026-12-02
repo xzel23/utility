@@ -97,9 +97,15 @@ public final class TiledCanvas extends Region {
         TileAxis horizontal = new TileAxis(0, edge, 0);
         TileAxis vertical = horizontal;
         Point2D scale = renderScale.getValue();
-        if (scale != null && transform.isType2D() && transform.getMxy() == 0 && transform.getMyx() == 0) {
+        double insetX = 0;
+        double insetY = 0;
+        if (scale != null && transform.isType2D() && transform.getMxy() == 0 && transform.getMyx() == 0
+                && transform.getMxx() != 0 && transform.getMyy() != 0 && scale.getX() > 0 && scale.getY() > 0) {
             horizontal = TileAxis.align(edge, transform.getTx(), transform.getMxx(), scale.getX());
             vertical = TileAxis.align(edge, transform.getTy(), transform.getMyy(), scale.getY());
+            // Avoid overlapping device-pixel clips when the software renderer rounds transformed bounds.
+            insetX = horizontal.padding() > 0 ? 0.001 / Math.abs(transform.getMxx() * scale.getX()) : 0;
+            insetY = vertical.padding() > 0 ? 0.001 / Math.abs(transform.getMyy() * scale.getY()) : 0;
         }
         double right = Math.min(getWidth(), viewport.getMaxX());
         double bottom = Math.min(getHeight(), viewport.getMaxY());
@@ -126,7 +132,14 @@ public final class TiledCanvas extends Region {
                 } else if (dirty) {
                     paintTile(tile, paintBounds, draw);
                 }
-                clipTile(tile, x - minX, y - minY, width, height);
+                double dx = Math.min(insetX, width / 4);
+                double dy = Math.min(insetY, height / 4);
+                double leftInset = x > 0 ? dx : 0;
+                double topInset = y > 0 ? dy : 0;
+                double rightInset = x + width < getWidth() ? dx : 0;
+                double bottomInset = y + height < getHeight() ? dy : 0;
+                clipTile(tile, x - minX + leftInset, y - minY + topInset,
+                        width - leftInset - rightInset, height - topInset - bottomInset);
                 visible.put(key, tile);
             }
         }
