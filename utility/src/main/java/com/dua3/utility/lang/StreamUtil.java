@@ -5,14 +5,17 @@ import com.dua3.utility.data.PeekIterator;
 import com.dua3.utility.io.IoUtil;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -41,10 +44,16 @@ public final class StreamUtil {
      * @param <C> result stream generic item type
      * @return stream consisting of the pairs of items created from items of either stream
      */
-    public static <A extends @Nullable Object, B extends @Nullable Object, C extends @Nullable Object> Stream<C> zip(Stream<A> a, Stream<B> b, BiFunction<? super A, ? super B, ? extends C> op) {
+    public static <A extends @Nullable Object, B extends @Nullable Object, C extends @Nullable Object>
+    Stream<C> zip(
+            Stream<A> a,
+            Stream<B> b,
+            BiFunction<? super A, ? super B, ? extends C> op) {
+
         Iterator<A> i1 = a.iterator();
         Iterator<B> i2 = b.iterator();
-        Iterable<C> i = () -> new Iterator<>() {
+
+        Iterator<C> iterator = new Iterator<>() {
             @Override
             public boolean hasNext() {
                 return i1.hasNext() && i2.hasNext();
@@ -55,13 +64,17 @@ public final class StreamUtil {
                 return op.apply(i1.next(), i2.next());
             }
         };
-        Stream<C> stream = StreamSupport.stream(i.spliterator(), false);
-        return stream.onClose(IoUtil.composedClose(a, b));
+
+        return StreamSupport.stream(
+                Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED),
+                false
+        ).onClose(IoUtil.composedClose(a, b));
     }
 
     /**
      * Concat multiple streams. The resulting stream contains all elements from the first passed stream followed
      * by the elements of the second passed stream, and so on.
+     * Closing the resulting stream closes all input streams.
      *
      * @param streams the streams to concat
      * @param <T>     the generic element type
@@ -69,7 +82,9 @@ public final class StreamUtil {
      */
     @SafeVarargs
     public static <T extends @Nullable Object> Stream<T> concat(Stream<T>... streams) {
-        return Stream.of(streams).mapMulti(Stream::forEach);
+        Stream<T>[] inputs = streams.clone();
+        return StreamSupport.stream(new ConcatSpliterator<>(inputs, 0, inputs.length), false)
+                .onClose(IoUtil.composedClose(inputs));
     }
 
     /**
@@ -84,9 +99,11 @@ public final class StreamUtil {
     @SafeVarargs
     public static <T extends @Nullable Object> Stream<T> merge(Comparator<? super T> comparator, Stream<T>... streams) {
         var iters = Arrays.stream(streams).map(Stream::iterator).toList();
-        Iterable<T> i = () -> new MergeIterator<>(comparator, iters);
-        Stream<T> stream = StreamSupport.stream(i.spliterator(), false);
-        return stream.onClose(IoUtil.composedClose(streams));
+        Iterator<T> iterator = new MergeIterator<>(comparator, iters);
+        return StreamSupport.stream(
+                Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED),
+                false
+        ).onClose(IoUtil.composedClose(streams));
     }
 
     /**
@@ -98,7 +115,7 @@ public final class StreamUtil {
      * @return sorted stream containing the elements of the argument streams
      */
     @SafeVarargs
-    public static <T extends @Nullable Comparable<T>> Stream<T> merge(Stream<T>... streams) {
+    public static <T extends @Nullable Comparable<? super T>> Stream<T> merge(Stream<T>... streams) {
         return merge(Comparator.naturalOrder(), streams);
     }
 
@@ -110,7 +127,10 @@ public final class StreamUtil {
      * @return stream of elements
      */
     public static <T extends @Nullable Object> Stream<T> stream(Iterator<T> iter) {
-        return stream(() -> iter);
+        return StreamSupport.stream(
+                Spliterators.spliteratorUnknownSize(iter, 0),
+                false
+        );
     }
 
     /**
@@ -124,37 +144,112 @@ public final class StreamUtil {
         return StreamSupport.stream(iterable.spliterator(), false);
     }
 
-    private static class MergeIterator<T extends @Nullable Object> implements Iterator<T> {
+    private static final class ConcatSpliterator<T extends @Nullable Object> implements Spliterator<T> {
+        private final Stream<T>[] streams;
+        private final int end;
+        private int nextStream;
+        private @Nullable Spliterator<T> current;
 
-        private final Comparator<? super T> comparator;
-        private final List<PeekIterator<T>> iters = new ArrayList<>();
+        ConcatSpliterator(Stream<T>[] streams, int start, int end) {
+            this.streams = streams;
+            this.nextStream = start;
+            this.end = end;
+        }
 
-        MergeIterator(Comparator<? super T> comparator, Collection<Iterator<T>> iters) {
-            this.comparator = comparator;
-            iters.stream().map(PeekIterator::new).forEach(this.iters::add);
+        @Override
+        public boolean tryAdvance(Consumer<? super T> action) {
+            Objects.requireNonNull(action);
+            while (true) {
+                if (current != null && current.tryAdvance(action)) {
+                    return true;
+                }
+                if (nextStream == end) {
+                    current = null;
+                    return false;
+                }
+                current = streams[nextStream++].sequential().spliterator();
+            }
+        }
+
+        @Override
+        public void forEachRemaining(Consumer<? super T> action) {
+            Objects.requireNonNull(action);
+            while (current != null || nextStream < end) {
+                if (current == null) {
+                    current = streams[nextStream++].sequential().spliterator();
+                }
+                current.forEachRemaining(action);
+                current = null;
+            }
+        }
+
+        @Override
+        public @Nullable Spliterator<T> trySplit() {
+            if (current != null || end - nextStream < 2) {
+                return null;
+            }
+            int middle = nextStream + (end - nextStream) / 2;
+            Spliterator<T> prefix = new ConcatSpliterator<>(streams, nextStream, middle);
+            nextStream = middle;
+            return prefix;
+        }
+
+        @Override
+        public long estimateSize() {
+            return current == null && nextStream == end ? 0 : Long.MAX_VALUE;
+        }
+
+        @Override
+        public int characteristics() {
+            return Spliterator.ORDERED;
+        }
+    }
+
+    private record MergeEntry<T extends @Nullable Object>(PeekIterator<T> iterator, int index) {
+    }
+
+    private static final class MergeIterator<T extends @Nullable Object> implements Iterator<T> {
+        private final PriorityQueue<MergeEntry<T>> queue;
+        private @Nullable List<Iterator<T>> pending;
+
+        MergeIterator(Comparator<? super T> comparator, List<Iterator<T>> iterators) {
+            this.pending = iterators;
+            this.queue = new PriorityQueue<>((first, second) -> {
+                int result = comparator.compare(first.iterator().peek(), second.iterator().peek());
+                return result == 0 ? Integer.compare(first.index(), second.index()) : result;
+            });
         }
 
         @Override
         public boolean hasNext() {
-            return iters.stream().anyMatch(Iterator::hasNext);
+            var iterators = pending;
+            if (iterators != null) {
+                pending = null;
+                for (int index = 0; index < iterators.size(); index++) {
+                    PeekIterator<T> iterator = new PeekIterator<>(iterators.get(index));
+                    if (iterator.hasNext()) {
+                        queue.add(new MergeEntry<>(iterator, index));
+                    }
+                }
+            }
+            return !queue.isEmpty();
         }
 
         @Override
         public T next() {
-            //noinspection NewExceptionWithoutArguments
-            return iters.stream().min(this::compareNextElement).orElseThrow(NoSuchElementException::new).next();
-        }
-
-        private int compareNextElement(PeekIterator<? extends T> i1, PeekIterator<? extends T> i2) {
-            if (!i1.hasNext()) {
-                return 1;
+            if (!hasNext()) {
+                throw new NoSuchElementException();
             }
-            if (!i2.hasNext()) {
-                return -1;
-            }
-            return comparator.compare(i1.peek(), i2.peek());
-        }
 
+            MergeEntry<T> entry = queue.remove();
+            PeekIterator<T> iterator = entry.iterator();
+            T result = iterator.next();
+
+            if (iterator.hasNext()) {
+                queue.add(entry);
+            }
+
+            return result;
+        }
     }
-
 }

@@ -235,6 +235,11 @@ could not be loaded.
 
 ## Changes
 
+## 25.2.7
+
+- declare TiledCanvas public
+- refactor StreamUtil
+
 ## 25.2.6
 
 - fix FileChooserBuilder handling of duplicate filters (fixes AIOOBE on macOS); a warning is now logged instead when 
