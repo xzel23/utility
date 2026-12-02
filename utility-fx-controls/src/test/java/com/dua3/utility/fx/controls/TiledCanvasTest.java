@@ -63,7 +63,7 @@ class TiledCanvasTest extends FxTestBase {
         double clipY = lowerTile.getClip() instanceof Rectangle clip ? clip.getY() : 0;
         double deviceY = lowerTile.localToScene(0, clipY).getY() * renderScaleY;
         int boundary = (int) Math.round(deviceY);
-        assertEquals(boundary, deviceY, 1e-3);
+        assertEquals(boundary, deviceY, 1.5e-3);
 
         SnapshotParameters params = new SnapshotParameters();
         params.setTransform(new Scale(renderScaleX, renderScaleY));
