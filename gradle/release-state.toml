@@ -1,11 +1,11 @@
 [release]
 schemaVersion = 2
-bomVersion = "25.2.6"
-publishedRevision = "9fe9fe4afaa445928c7dc489c8efb3358d9ac327"
+bomVersion = "25.2.7"
+publishedRevision = "9130b71a0276e34f91811f59812b7b79f2c5c434"
 
 [modules.utility]
-version = "25.2.2"
-publishedRevision = "8bc15d4237a3a13b20a917cae2c859523d1509b7"
+version = "25.2.7"
+publishedRevision = "9130b71a0276e34f91811f59812b7b79f2c5c434"
 paths = ["utility"]
 
 [modules.utility-db]
@@ -34,8 +34,8 @@ publishedRevision = "011b50fc7630af0979bf39a568cb624364a947d1"
 paths = ["utility-fx-icons-ikonli"]
 
 [modules.utility-fx-controls]
-version = "25.2.6"
-publishedRevision = "9fe9fe4afaa445928c7dc489c8efb3358d9ac327"
+version = "25.2.7"
+publishedRevision = "9130b71a0276e34f91811f59812b7b79f2c5c434"
 paths = ["utility-fx-controls"]
 
 [modules.utility-fx-db]
