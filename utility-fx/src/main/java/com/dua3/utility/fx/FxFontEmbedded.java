@@ -43,7 +43,8 @@ public final class FxFontEmbedded extends Font {
                 fxFontData.ascent(),
                 fxFontData.descent(),
                 fxFontData.height(),
-                fxFontData.spaceWidth()
+                fxFontData.spaceWidth(),
+                fxFontData.underlineMetrics()
         );
     }
 

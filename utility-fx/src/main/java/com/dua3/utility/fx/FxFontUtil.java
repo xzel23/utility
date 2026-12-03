@@ -18,11 +18,14 @@ import com.dua3.utility.data.Color;
 import com.dua3.utility.lang.LangUtil;
 import com.dua3.utility.lang.Platform;
 import com.dua3.utility.math.geometry.Rectangle2f;
+import com.dua3.utility.text.Font.UnderlineMetrics;
 import com.dua3.utility.text.FontData;
 import com.dua3.utility.text.FontDef;
 import com.dua3.utility.text.FontType;
 import com.dua3.utility.text.FontUtil;
 import javafx.geometry.Bounds;
+import javafx.geometry.VPos;
+import javafx.scene.shape.Path;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
@@ -98,9 +101,8 @@ public final class FxFontUtil implements FontUtil {
             return fxf.fxFont();
         }
 
-        Font fxFont = fontData2fxFont.computeIfAbsent(font.getFontData(), fd -> getFxFont(fd.families(), fd.size(), fd.bold(), fd.italic()));
-        fxFont2FontData.putIfAbsent(fxFont, font.getFontData());
-        return fxFont;
+        return fontData2fxFont.computeIfAbsent(font.getFontData(),
+                fd -> getFxFont(fd.families(), fd.size(), fd.bold(), fd.italic()));
     }
 
     /**
@@ -121,11 +123,12 @@ public final class FxFontUtil implements FontUtil {
      * @param fxFont the JavaFX Font object from which the font data is extracted
      * @return a FontData object containing detailed information about the font, including its family, size,
      *         style attributes such as bold, italic, underline, and strike-through, and additional
-     *         metrics like ascent, descent, height, and space width
+     *         metrics like ascent, descent, height, space width, and underline geometry
      */
     public static FontData getFontData(Font fxFont) {
         Text text = new Text("Xg|█");
         text.setFont(fxFont);
+        text.setTextOrigin(VPos.BASELINE);
         Bounds bounds = text.getBoundsInLocal();
         float ascent = (float) text.getBaselineOffset();
         float height = (float) bounds.getHeight();
@@ -135,6 +138,11 @@ public final class FxFontUtil implements FontUtil {
         text.setText(" ");
         bounds = text.getBoundsInLocal();
         float spaceWidth = (float) bounds.getWidth();
+        Path underline = new Path(text.underlineShape(0, 1));
+        // Measure the underline geometry without the Path's default stroke.
+        underline.setFill(javafx.scene.paint.Color.BLACK);
+        underline.setStroke(null);
+        Bounds underlineBounds = underline.getLayoutBounds();
 
         Set<String> styles = Set.of(fxFont.getStyle().toLowerCase(Locale.ROOT).split(" "));
 
@@ -149,7 +157,8 @@ public final class FxFontUtil implements FontUtil {
                 ascent,
                 descent,
                 height,
-                spaceWidth
+                spaceWidth,
+                new UnderlineMetrics(underlineBounds.getMinY(), underlineBounds.getHeight())
         );
     }
 
@@ -322,7 +331,8 @@ public final class FxFontUtil implements FontUtil {
                 baseFont.getAscent(),
                 baseFont.getDescent(),
                 baseFont.getHeight(),
-                baseFont.getSpaceWidth()
+                baseFont.getSpaceWidth(),
+                baseFont.getUnderlineFontMetrics()
         );
 
         Color color = Objects.requireNonNullElseGet(fontDef.getColor(), font::getColor);

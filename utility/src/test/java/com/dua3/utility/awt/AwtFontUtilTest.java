@@ -1,15 +1,21 @@
 package com.dua3.utility.awt;
 
+import com.dua3.utility.data.Color;
 import com.dua3.utility.math.geometry.Rectangle2f;
 import com.dua3.utility.text.Font;
+import com.dua3.utility.text.FontData;
 import com.dua3.utility.text.FontDef;
 import com.dua3.utility.text.FontUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.awt.GraphicsEnvironment;
+import java.awt.font.FontRenderContext;
+import java.awt.font.TextAttribute;
+import java.awt.font.TextLayout;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.SequencedCollection;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -70,6 +76,27 @@ class AwtFontUtilTest {
         String text = "Test String";
         double width = fontUtil.getTextWidth(text, defaultFont);
         assertTrue(width > 0);
+    }
+
+    @Test
+    void testGetUnderlineFontMetrics() {
+        float size = 17.5f;
+        // Converting supplied font data must not seed the cache for native font metrics.
+        FontData supplied = FontData.get(defaultFont.getFamilies(), size, false, false, false, false, false,
+                12, 4, 16, 4, new Font.UnderlineMetrics(5, 3));
+        var nativeFont = fontUtil.convert(Font.getFont(supplied, Color.BLACK));
+        var attributes = Map.of(TextAttribute.FONT, nativeFont, TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON);
+        var layout = new TextLayout(" ", attributes, new FontRenderContext(null, true, true));
+        var underline = layout.getOutline(null).getBounds2D();
+
+        Font font = fontUtil.deriveFont(defaultFont, FontDef.size(size));
+        var metrics = font.getUnderlineFontMetrics();
+
+        assertFalse(font.isUnderline());
+        assertEquals(metrics, fontUtil.convert(nativeFont).getUnderlineFontMetrics());
+        assertTrue(underline.getHeight() > 0);
+        assertEquals(underline.getMinY(), metrics.offset(), 0.0001);
+        assertEquals(underline.getHeight(), metrics.thickness(), 0.0001);
     }
 
     @Test

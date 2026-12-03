@@ -44,6 +44,7 @@ public final class AwtFontUtil implements FontUtil {
 
     private static final String DEFAULT_FAMILY;
     private static final float DEFAULT_SIZE;
+    private static final FontRenderContext METRICS_CONTEXT = new FontRenderContext(null, true, true);
 
     static {
         java.awt.Font font = new JLabel().getFont();
@@ -243,10 +244,7 @@ public final class AwtFontUtil implements FontUtil {
      * @return the corresponding {@code java.awt.Font} instance
      */
     public java.awt.Font convert(Font font) {
-        FontData fontData = font.getFontData();
-        java.awt.Font awtFont = fontData2awtFont.computeIfAbsent(fontData, AwtFontUtil::getAwtFont);
-        awtFont2FontData.putIfAbsent(awtFont, fontData);
-        return awtFont;
+        return fontData2awtFont.computeIfAbsent(font.getFontData(), AwtFontUtil::getAwtFont);
     }
 
     /**
@@ -306,7 +304,8 @@ public final class AwtFontUtil implements FontUtil {
                 baseFont.getAscent(),
                 baseFont.getDescent(),
                 baseFont.getHeight(),
-                baseFont.getSpaceWidth()
+                baseFont.getSpaceWidth(),
+                baseFont.getUnderlineFontMetrics()
         );
 
         Color color = Objects.requireNonNullElseGet(fontDef.getColor(), font::getColor);
@@ -336,6 +335,10 @@ public final class AwtFontUtil implements FontUtil {
         boolean bold = awtFont.isBold();
         boolean monospaced = isMonospaced(awtFont);
         FontMetrics fontMetrics = graphics.getFontMetrics(awtFont.deriveFont(vSize));
+        var lineMetrics = awtFont.getLineMetrics(" ", METRICS_CONTEXT);
+        double underlineThickness = lineMetrics.getUnderlineThickness();
+        // AWT centers its underline stroke on the offset reported by LineMetrics.
+        double underlineOffset = lineMetrics.getUnderlineOffset() - underlineThickness / 2;
         return FontData.get(
                 List.of(family),
                 size,
@@ -347,7 +350,8 @@ public final class AwtFontUtil implements FontUtil {
                 factor * fontMetrics.getAscent(),
                 factor * fontMetrics.getDescent(),
                 factor * fontMetrics.getHeight(),
-                factor * fontMetrics.stringWidth(" ")
+                factor * fontMetrics.stringWidth(" "),
+                new Font.UnderlineMetrics(underlineOffset, underlineThickness)
         );
     }
 

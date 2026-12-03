@@ -5,6 +5,7 @@
 
 package com.dua3.utility.text;
 
+import com.dua3.utility.text.Font.UnderlineMetrics;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -32,6 +33,7 @@ import java.util.function.Function;
  * @param descent       the distance below the baseline for the lowest descender
  * @param height        the overall height of the font, including ascent and descent
  * @param spaceWidth    the width of the space character in the font
+ * @param underlineMetrics the underline position and thickness
  */
 public record FontData(
         List<String> families,
@@ -47,7 +49,8 @@ public record FontData(
         double ascent,
         double descent,
         double height,
-        double spaceWidth
+        double spaceWidth,
+        UnderlineMetrics underlineMetrics
 ) {
 
     /**
@@ -69,6 +72,7 @@ public record FontData(
      * @param descent       the distance below the baseline for the lowest descender
      * @param height        the overall height of the font, including ascent and descent
      * @param spaceWidth    the width of the space character in the font
+     * @param underlineMetrics the underline position and thickness
      */
     public FontData {
         assert !families.isEmpty() : "family is the empty string";
@@ -99,7 +103,45 @@ public record FontData(
     }
 
     /**
-     * Creates and returns a new instance of {@code FontData} with the specified attributes and metrics.
+     * Creates font data with underline metrics estimated from the font size.
+     *
+     * @param families      the font family names, including any fallbacks
+     * @param size          the font size in points
+     * @param monospaced    whether the font is monospaced
+     * @param bold          whether the font is bold
+     * @param italic        whether the font is italicized
+     * @param underline     whether the font style includes an underline
+     * @param strikeThrough whether the font style includes a strike-through
+     * @param fontDef       the font definition
+     * @param fontspec      the font specification string
+     * @param cssStyle      the CSS representation of the font's style
+     * @param ascent        the distance above the baseline for the highest ascender
+     * @param descent       the distance below the baseline for the lowest descender
+     * @param height        the overall height of the font
+     * @param spaceWidth    the width of the space character in the font
+     */
+    public FontData(
+            List<String> families,
+            float size,
+            boolean monospaced,
+            boolean bold,
+            boolean italic,
+            boolean underline,
+            boolean strikeThrough,
+            FontDef fontDef,
+            String fontspec,
+            String cssStyle,
+            double ascent,
+            double descent,
+            double height,
+            double spaceWidth
+    ) {
+        this(families, size, monospaced, bold, italic, underline, strikeThrough, fontDef, fontspec, cssStyle,
+                ascent, descent, height, spaceWidth, estimateUnderlineMetrics(size));
+    }
+
+    /**
+     * Creates font data with underline metrics estimated from the font size.
      *
      * @param family        the list of font family names; must not be empty
      * @param size          the font size; must be non-negative
@@ -135,7 +177,7 @@ public record FontData(
     }
 
     /**
-     * Creates and returns a new instance of {@code FontData} with the specified attributes and metrics.
+     * Creates font data with underline metrics estimated from the font size.
      *
      * @param families      the list of font family names; must not be empty
      * @param size          the font size; must be non-negative
@@ -162,6 +204,41 @@ public record FontData(
             double descent,
             double height,
             double spaceWidth
+    ) {
+        return get(families, size, monospaced, bold, italic, underline, strikeThrough,
+                ascent, descent, height, spaceWidth, estimateUnderlineMetrics(size));
+    }
+
+    /**
+     * Creates font data with the specified attributes and metrics.
+     *
+     * @param families      the font family names, including any fallbacks
+     * @param size          the font size in points
+     * @param monospaced    whether the font is monospaced
+     * @param bold          whether the font is bold
+     * @param italic        whether the font is italicized
+     * @param underline     whether the font style includes an underline
+     * @param strikeThrough whether the font style includes a strike-through
+     * @param ascent        the distance above the baseline for the highest ascender
+     * @param descent       the distance below the baseline for the lowest descender
+     * @param height        the overall height of the font
+     * @param spaceWidth    the width of the space character in the font
+     * @param underlineMetrics the underline position and thickness
+     * @return the font data
+     */
+    public static FontData get(
+            SequencedCollection<String> families,
+            float size,
+            boolean monospaced,
+            boolean bold,
+            boolean italic,
+            boolean underline,
+            boolean strikeThrough,
+            double ascent,
+            double descent,
+            double height,
+            double spaceWidth,
+            UnderlineMetrics underlineMetrics
     ) {
         FontDef fd = new FontDef();
         fd.setFamilies(families);
@@ -191,8 +268,13 @@ public record FontData(
                 ascent,
                 descent,
                 height,
-                spaceWidth
+                spaceWidth,
+                underlineMetrics
         );
+    }
+
+    private static UnderlineMetrics estimateUnderlineMetrics(double size) {
+        return new UnderlineMetrics(size / 32, size / 20);
     }
 
     /**

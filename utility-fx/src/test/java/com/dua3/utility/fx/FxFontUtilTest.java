@@ -1,13 +1,16 @@
 package com.dua3.utility.fx;
 
+import com.dua3.utility.data.Color;
 import com.dua3.utility.lang.Platform;
 import com.dua3.utility.math.geometry.Rectangle2f;
 import com.dua3.utility.text.Font;
 import com.dua3.utility.text.FontData;
 import com.dua3.utility.text.FontDef;
 import com.dua3.utility.text.FontUtil;
+import javafx.scene.shape.Path;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -167,6 +170,30 @@ class FxFontUtilTest extends FxTestBase {
     }
 
     @Test
+    void testGetUnderlineFontMetrics() {
+        float size = 17.5f;
+        // Converting supplied font data must not seed the cache for native font metrics.
+        FontData supplied = FontData.get(defaultFont.getFamilies(), size, false, false, false, false, false,
+                12, 4, 16, 4, new Font.UnderlineMetrics(5, 3));
+        var nativeFont = fontUtil.convert(Font.getFont(supplied, Color.BLACK));
+        Text text = new Text("x");
+        text.setFont(nativeFont);
+        Path underline = new Path(text.underlineShape(0, 1));
+        underline.setFill(javafx.scene.paint.Color.BLACK);
+        underline.setStroke(null);
+        var nativeBounds = underline.getBoundsInLocal();
+
+        Font font = fontUtil.deriveFont(defaultFont, FontDef.size(size));
+        var metrics = font.getUnderlineFontMetrics();
+
+        assertFalse(font.isUnderline());
+        assertEquals(metrics, fontUtil.convert(nativeFont).getUnderlineFontMetrics());
+        assertTrue(nativeBounds.getHeight() > 0);
+        assertEquals(nativeBounds.getMinY(), metrics.offset(), 0.0001);
+        assertEquals(nativeBounds.getHeight(), metrics.thickness(), 0.0001);
+    }
+
+    @Test
     void testLoadFonts() throws Exception {
         try (InputStream in = FxFontUtilTest.class.getResourceAsStream("NotoSansCJK-Regular.ttc")) {
             List<Font> fonts = fontUtil.loadFonts(in);
@@ -180,6 +207,8 @@ class FxFontUtilTest extends FxTestBase {
             Font font = fontUtil.loadFontAs(in, defaultFont);
             assertNotNull(font);
             assertEquals(defaultFont.fontspec(), font.fontspec());
+            var nativeMetrics = FxFontUtil.getFontData(fontUtil.convert(font)).underlineMetrics();
+            assertEquals(nativeMetrics, font.getUnderlineFontMetrics());
         }
     }
 

@@ -274,6 +274,23 @@ public class Font {
     }
 
     /**
+     * The dimensions of an underline in the font's coordinate units.
+     *
+     * @param offset the distance from the baseline to the top of the underline, positive below the baseline
+     * @param thickness the height of the underline
+     */
+    public record UnderlineMetrics(double offset, double thickness) {}
+
+    /**
+     * Gets the underline metrics for this font, regardless of whether underlining is enabled.
+     *
+     * @return the underline position and thickness at this font's size
+     */
+    public final UnderlineMetrics getUnderlineFontMetrics() {
+        return fontData.underlineMetrics();
+    }
+
+    /**
      * Return a font derived from this font by applying the given size.
      *
      * @param size the new font size
