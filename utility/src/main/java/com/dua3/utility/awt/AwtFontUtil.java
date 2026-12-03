@@ -10,6 +10,7 @@ import com.dua3.utility.text.FontType;
 import com.dua3.utility.text.FontUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 
 import javax.swing.JLabel;
 import java.awt.FontFormatException;
@@ -25,6 +26,7 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -71,9 +73,13 @@ public final class AwtFontUtil implements FontUtil {
 
     private static java.awt.Font getAwtFont(List<String> families, float size, boolean bold, boolean italic, boolean underline, boolean strikethrough) {
         String family = families.stream().filter(FontList.ALL_FONTS::contains).findFirst().orElse(families.getFirst());
-
-        Map<TextAttribute, Object> attributes = new HashMap<>();
+        Map<TextAttribute, Object> attributes = fontAttributes(size, bold, italic, underline, strikethrough);
         attributes.put(TextAttribute.FAMILY, family);
+        return new java.awt.Font(attributes);
+    }
+
+    private static Map<TextAttribute, Object> fontAttributes(float size, boolean bold, boolean italic, boolean underline, boolean strikethrough) {
+        Map<TextAttribute, Object> attributes = new HashMap<>();
         attributes.put(TextAttribute.SIZE, size);
 
         if (bold) attributes.put(TextAttribute.WEIGHT, TextAttribute.WEIGHT_BOLD);
@@ -81,7 +87,7 @@ public final class AwtFontUtil implements FontUtil {
         if (underline) attributes.put(TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON);
         if (strikethrough) attributes.put(TextAttribute.STRIKETHROUGH, TextAttribute.STRIKETHROUGH_ON);
 
-        return new java.awt.Font(attributes);
+        return attributes;
     }
 
     private static java.awt.Font getAwtFont(FontData font) {
@@ -193,6 +199,23 @@ public final class AwtFontUtil implements FontUtil {
         }
     }
 
+    /**
+     * Loads a PostScript Type 1 font, retaining its face when deriving other sizes or colors.
+     *
+     * @param in the stream containing the font program
+     * @return the embedded font
+     * @throws IOException if the font program cannot be read or is invalid
+     */
+    public Font loadType1Font(InputStream in) throws IOException {
+        try {
+            java.awt.Font face = java.awt.Font.createFont(java.awt.Font.TYPE1_FONT, in);
+            FontData data = getFontData(face, List.of(face.getFamily(Locale.ROOT)), false, false);
+            return new EmbeddedFont(face, face, data, Color.BLACK, Color.TRANSPARENT_WHITE);
+        } catch (FontFormatException e) {
+            throw new IOException(e);
+        }
+    }
+
     private static class FontList {
         // map containing all known font families as keys, with mapping family -> monospaced
         private static final Map<String, Boolean> AVAILABLE_FONTS;
@@ -244,6 +267,9 @@ public final class AwtFontUtil implements FontUtil {
      * @return the corresponding {@code java.awt.Font} instance
      */
     public java.awt.Font convert(Font font) {
+        if (font instanceof EmbeddedFont embedded) {
+            return embedded.awtFont;
+        }
         return fontData2awtFont.computeIfAbsent(font.getFontData(), AwtFontUtil::getAwtFont);
     }
 
@@ -283,6 +309,18 @@ public final class AwtFontUtil implements FontUtil {
         boolean italic = Objects.requireNonNullElseGet(fontDef.getItalic(), font::isItalic);
         boolean underline = Objects.requireNonNullElseGet(fontDef.getUnderline(), font::isUnderline);
         boolean strikethrough = Objects.requireNonNullElseGet(fontDef.getStrikeThrough(), font::isStrikeThrough);
+        Color color = Objects.requireNonNullElseGet(fontDef.getColor(), font::getColor);
+        Color backgroundColor = Objects.requireNonNullElseGet(fontDef.getBackgroundColor(), font::getBackgroundColor);
+
+        if (font instanceof EmbeddedFont embedded && families.equals(font.getFamilies())) {
+            if (size == font.getSizeInPoints() && bold == font.isBold() && italic == font.isItalic()
+                    && underline == font.isUnderline() && strikethrough == font.isStrikeThrough()) {
+                return new EmbeddedFont(embedded.face, embedded.awtFont, font.getFontData(), color, backgroundColor);
+            }
+            java.awt.Font awtFont = embedded.face.deriveFont(fontAttributes(size, bold, italic, underline, strikethrough));
+            FontData data = getFontData(awtFont, families, underline, strikethrough);
+            return new EmbeddedFont(embedded.face, awtFont, data, color, backgroundColor);
+        }
 
         Font baseFont = convert(getAwtFont(
                 families,
@@ -308,8 +346,6 @@ public final class AwtFontUtil implements FontUtil {
                 baseFont.getUnderlineFontMetrics()
         );
 
-        Color color = Objects.requireNonNullElseGet(fontDef.getColor(), font::getColor);
-        Color backgroundColor = Objects.requireNonNullElseGet(fontDef.getBackgroundColor(), font::getBackgroundColor);
         if (fontData.equals(baseFont.getFontData())
                 && Objects.equals(color, baseFont.getColor())
                 && Objects.equals(backgroundColor, baseFont.getBackgroundColor())) {
@@ -325,7 +361,10 @@ public final class AwtFontUtil implements FontUtil {
     }
 
     private FontData getFontData(java.awt.Font awtFont) {
-        String family = awtFont.getName();
+        return getFontData(awtFont, List.of(awtFont.getName()), false, false);
+    }
+
+    private FontData getFontData(java.awt.Font awtFont, List<String> families, boolean underline, boolean strikethrough) {
         float size = awtFont.getSize2D();
 
         // a sufficient large font size is needed for the fontmetrics because stringwidth() returns int values
@@ -340,13 +379,13 @@ public final class AwtFontUtil implements FontUtil {
         // AWT centers its underline stroke on the offset reported by LineMetrics.
         double underlineOffset = lineMetrics.getUnderlineOffset() - underlineThickness / 2;
         return FontData.get(
-                List.of(family),
+                families,
                 size,
                 monospaced,
                 bold,
                 awtFont.isItalic(),
-                false,
-                false,
+                underline,
+                strikethrough,
                 factor * fontMetrics.getAscent(),
                 factor * fontMetrics.getDescent(),
                 factor * fontMetrics.getHeight(),
@@ -355,4 +394,29 @@ public final class AwtFontUtil implements FontUtil {
         );
     }
 
+    private static final class EmbeddedFont extends Font {
+        private final java.awt.Font face;
+        private final java.awt.Font awtFont;
+
+        private EmbeddedFont(java.awt.Font face, java.awt.Font awtFont, FontData data, Color color, Color backgroundColor) {
+            super(data, color, backgroundColor);
+            this.face = face;
+            this.awtFont = awtFont;
+        }
+
+        @Override
+        protected Font derive(FontDef fontDef) {
+            return getInstance().deriveFont(this, fontDef);
+        }
+
+        @Override
+        public boolean equals(@Nullable Object obj) {
+            return obj instanceof EmbeddedFont other && face == other.face && super.equals(other);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * super.hashCode() + System.identityHashCode(face);
+        }
+    }
 }

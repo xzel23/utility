@@ -297,7 +297,7 @@ public class Font {
      * @return a copy of this font with the requested size, or this font, if the size matches
      */
     public Font withSize(float size) {
-        return size == getSizeInPoints() ? this : FontUtil.getInstance().deriveFont(this, FontDef.size(size));
+        return size == getSizeInPoints() ? this : derive(FontDef.size(size));
     }
 
     /**
@@ -307,7 +307,7 @@ public class Font {
      * @return a new Font instance that is scaled by the given factor, or this font if the scaling factor is 1
      */
     public Font scaled(float s) {
-        return s == 1 ? this : FontUtil.getInstance().deriveFont(this, FontDef.size(s * getSizeInPoints()));
+        return s == 1 ? this : derive(FontDef.size(s * getSizeInPoints()));
     }
 
     /**
@@ -317,7 +317,7 @@ public class Font {
      * @return a copy of this font with the bold attribute set to the requested value, or this font if values match
      */
     public Font withBold(boolean flag) {
-        return flag == isBold() ? this : FontUtil.getInstance().deriveFont(this, FontDef.bold(flag));
+        return flag == isBold() ? this : derive(FontDef.bold(flag));
     }
 
     /**
@@ -327,7 +327,7 @@ public class Font {
      * @return a copy of this font with the italic attribute set to the requested value, or this font if values match
      */
     public Font withItalic(boolean flag) {
-        return flag == isItalic() ? this : FontUtil.getInstance().deriveFont(this, FontDef.italic(flag));
+        return flag == isItalic() ? this : derive(FontDef.italic(flag));
     }
 
     /**
@@ -337,7 +337,7 @@ public class Font {
      * @return a copy of this font with the underline attribute set to the requested value, or this font if values match
      */
     public Font withUnderline(boolean flag) {
-        return flag == isUnderline() ? this : FontUtil.getInstance().deriveFont(this, FontDef.underline(flag));
+        return flag == isUnderline() ? this : derive(FontDef.underline(flag));
     }
 
     /**
@@ -347,7 +347,7 @@ public class Font {
      * @return a copy of this font with the strike-through attribute set to the requested value, or this font if values match
      */
     public Font withStrikeThrough(boolean flag) {
-        return flag == isStrikeThrough() ? this : FontUtil.getInstance().deriveFont(this, FontDef.strikeThrough(flag));
+        return flag == isStrikeThrough() ? this : derive(FontDef.strikeThrough(flag));
     }
 
     /**
@@ -357,7 +357,7 @@ public class Font {
      * @return a copy of this font with the family set to the requested value, or this font if values match
      */
     public Font withFamily(String family) {
-        return family.equals(getFamily()) ? this : FontUtil.getInstance().deriveFont(this, FontDef.family(family));
+        return family.equals(getFamily()) ? this : derive(FontDef.family(family));
     }
 
     /**
@@ -367,7 +367,7 @@ public class Font {
      * @return a copy of this font with the color set to the requested value, or this font if values match
      */
     public Font withColor(Color color) {
-        return color.equals(getColor()) ? this : FontUtil.getInstance().deriveFont(this, FontDef.color(color));
+        return color.equals(getColor()) ? this : derive(FontDef.color(color));
     }
 
     /**
@@ -377,7 +377,17 @@ public class Font {
      * @return a copy of this font with the background color set to the requested value, or this font if values match
      */
     public Font withBackgroundColor(Color color) {
-        return color.equals(getBackgroundColor()) ? this : FontUtil.getInstance().deriveFont(this, FontDef.backgroundColor(color));
+        return color.equals(getBackgroundColor()) ? this : derive(FontDef.backgroundColor(color));
+    }
+
+    /**
+     * Derives a font with the requested attributes. Embedded fonts may use their original font provider.
+     *
+     * @param fontDef the attributes to change
+     * @return the derived font
+     */
+    protected Font derive(FontDef fontDef) {
+        return FontUtil.getInstance().deriveFont(this, fontDef);
     }
 
     /**

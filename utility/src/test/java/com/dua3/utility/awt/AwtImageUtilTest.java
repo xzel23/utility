@@ -165,7 +165,7 @@ class AwtImageUtilTest {
 
     @Test
     void testLoad() throws Exception {
-        try (InputStream in = MutableImageTest.class.getResourceAsStream("image.jpg")) {
+        try (InputStream in = AwtImageUtilTest.class.getResourceAsStream("image.jpg")) {
             AwtImage image = imageUtil.load(in);
             assertNotNull(image);
             assertEquals(1024, image.getWidth());
@@ -175,7 +175,7 @@ class AwtImageUtilTest {
 
     @Test
     void testLoadMutable() throws Exception {
-        try (InputStream in = MutableImageTest.class.getResourceAsStream("image.jpg")) {
+        try (InputStream in = AwtImageUtilTest.class.getResourceAsStream("image.jpg")) {
             MutableImage image = imageUtil.loadMutable(in);
             assertNotNull(image);
             assertEquals(1024, image.getWidth());
