@@ -325,6 +325,16 @@ public interface ImageUtil<I extends Image, M extends MutableImage> {
     M createImage(int w, int h);
 
     /**
+     * Create an empty {@link MutableImage}.
+     *
+     * @param w    the image width
+     * @param h    the image height
+     * @param fill the {@link Color} value used to initialize every pixel in the buffer
+     * @return new {@link MutableImage}
+     */
+    M createImage(int w, int h, Color fill);
+
+    /**
      * Premultiplies the RGB components of all pixels in-place.
      * Input pixels are interpreted as straight-alpha ARGB values.
      *

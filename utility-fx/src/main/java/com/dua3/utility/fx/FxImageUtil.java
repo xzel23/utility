@@ -1,7 +1,9 @@
 package com.dua3.utility.fx;
 
+import com.dua3.utility.data.Color;
 import com.dua3.utility.data.ImageBuffer;
 import com.dua3.utility.data.ImageUtil;
+import com.dua3.utility.data.MutableImage;
 import com.dua3.utility.io.Payload;
 import javafx.scene.image.Image;
 
@@ -62,7 +64,12 @@ public final class FxImageUtil implements ImageUtil<FxImage, FxMutableImage> {
 
     @Override
     public FxMutableImage createImage(int w, int h) {
-        return new FxMutableImage(w, h, null);
+        return new FxMutableImage(w, h);
+    }
+
+    @Override
+    public FxMutableImage createImage(int w, int h, Color fill) {
+        return new FxMutableImage(w, h, fill);
     }
 
     /**

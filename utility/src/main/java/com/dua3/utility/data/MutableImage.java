@@ -21,6 +21,7 @@ import java.awt.image.Raster;
 import java.awt.image.SampleModel;
 import java.awt.image.WritableRaster;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.function.BiFunction;
 
 /**
@@ -106,6 +107,32 @@ public class MutableImage extends BufferedImage implements AwtImage {
      */
     public MutableImage(int width, int height) {
         this(width, height, new int[width * height]);
+    }
+
+    /**
+     * Constructs a {@code MutableImage} instance with the specified dimensions and pixel data.
+     *
+     * @param width  the width of the image, in pixels
+     * @param height the height of the image, in pixels
+     * @param fill   the ARGB value used to initialize every pixel in the buffer
+     * @throws IllegalArgumentException if the length of {@code data} does not match {@code width * height}
+     */
+    public MutableImage(int width, int height, Color fill) {
+        this(width, height, allocateBuffer(width, height, fill.argb()));
+    }
+
+    /**
+     * Allocates a pixel buffer for an image with the specified dimensions and fills it with the given ARGB value.
+     *
+     * @param w the width of the image, in pixels
+     * @param h the height of the image, in pixels
+     * @param argb the ARGB value used to initialize every pixel in the buffer
+     * @return an integer array containing {@code w * h} pixels initialized to {@code argb}
+     */
+    protected static int[] allocateBuffer(int w, int h, int argb) {
+        int[] buffer = new int[w * h];
+        Arrays.fill(buffer, argb);
+        return buffer;
     }
 
     /**

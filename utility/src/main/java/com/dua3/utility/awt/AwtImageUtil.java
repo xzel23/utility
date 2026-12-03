@@ -1,5 +1,6 @@
 package com.dua3.utility.awt;
 
+import com.dua3.utility.data.Color;
 import com.dua3.utility.data.ImageUtil;
 import com.dua3.utility.data.MutableImage;
 import com.dua3.utility.io.Payload;
@@ -71,6 +72,11 @@ public final class AwtImageUtil implements ImageUtil<AwtImage, MutableImage> {
     @Override
     public MutableImage createImage(int w, int h) {
         return new MutableImage(w, h);
+    }
+
+    @Override
+    public MutableImage createImage(int w, int h, Color fill) {
+        return new MutableImage(w, h, fill);
     }
 
     /**

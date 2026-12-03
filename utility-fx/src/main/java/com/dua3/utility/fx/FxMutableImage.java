@@ -1,5 +1,6 @@
 package com.dua3.utility.fx;
 
+import com.dua3.utility.data.Color;
 import com.dua3.utility.data.MutableImage;
 import com.dua3.utility.io.Payload;
 import javafx.scene.image.PixelBuffer;
@@ -43,8 +44,8 @@ public final class FxMutableImage extends MutableImage implements FxImage {
      *             The expected length is {@code width * height}.
      * @throws IllegalArgumentException if the provided {@code data} array length does not match {@code width * height}.
      */
-    FxMutableImage(int width, int height, int @Nullable [] data) {
-        super(width, height, data != null ? data : new int[width * height]);
+    FxMutableImage(int width, int height, int[] data) {
+        super(width, height, data);
 
         IntBuffer buffer = IntBuffer.wrap(getArgb());
         PixelBuffer<IntBuffer> pixelBuffer = new PixelBuffer<>(width, height, buffer, PixelFormat.getIntArgbPreInstance());
@@ -57,7 +58,16 @@ public final class FxMutableImage extends MutableImage implements FxImage {
      * @param height the image height
      */
     FxMutableImage(int width, int height) {
-        this(width, height, null);
+        this(width, height, new int[width * height]);
+    }
+
+    /**
+     * Create a new FxBufferedImage instance.
+     * @param width the image width
+     * @param height the image height
+     */
+    FxMutableImage(int width, int height, Color fill) {
+        this(width, height, allocateBuffer(width, height, fill.argb()));
     }
 
     /**
