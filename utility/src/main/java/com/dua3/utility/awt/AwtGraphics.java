@@ -1,11 +1,10 @@
-package com.dua3.utility.swing;
+package com.dua3.utility.awt;
 
-import com.dua3.utility.awt.AwtImageUtil;
 import com.dua3.utility.data.Image;
+import com.dua3.utility.lang.LangUtil;
 import com.dua3.utility.math.geometry.Path2f;
 import com.dua3.utility.math.geometry.Vector2f;
 import com.dua3.utility.ui.Graphics;
-import com.dua3.utility.awt.AwtFontUtil;
 import com.dua3.utility.data.Color;
 import com.dua3.utility.math.geometry.AffineTransformation2f;
 import com.dua3.utility.math.geometry.Rectangle2f;
@@ -28,10 +27,10 @@ import java.text.AttributedString;
 import java.util.Arrays;
 
 /**
- * The SwingGraphics class implements the {@link Graphics} interface for rendering graphics in swing based applications.
+ * The AwtGraphics class implements the {@link Graphics} interface for rendering graphics in swing based applications.
  */
-public final class SwingGraphics implements Graphics {
-    private static final Logger LOG = LogManager.getLogger(SwingGraphics.class);
+public final class AwtGraphics implements Graphics {
+    private static final Logger LOG = LogManager.getLogger(AwtGraphics.class);
     private static final AwtFontUtil FONT_UTIL = AwtFontUtil.getInstance();
     private static final AwtImageUtil IMAGE_UTIL = AwtImageUtil.getInstance();
     private static final java.awt.Font DEFAULT_FONT_AWT;
@@ -77,14 +76,14 @@ public final class SwingGraphics implements Graphics {
         private Color strokeColor = Color.BLACK;
         private java.awt.Color awtStrokeColor = java.awt.Color.BLACK;
         private float strokeWidth = 1.0f;
-        private float[] lineDashes = EMPTY_DASHES;
+        private float[] lineDashes = LangUtil.EMPTY_FLOAT_ARRAY;
         private float lineDashOffset = 0;
         private Color fillColor = Color.BLACK;
         private java.awt.Color awtFillColor = java.awt.Color.BLACK;
         private Font font = DEFAULT_FONT;
         private java.awt.Font awtFont = DEFAULT_FONT_AWT;
-        private java.awt.Color awtTextColor = SwingUtil.convert(font.getColor());
-        private java.awt.Color awtBackgroundColor = SwingUtil.convert(font.getBackgroundColor());
+        private java.awt.Color awtTextColor = AwtUtil.convert(font.getColor());
+        private java.awt.Color awtBackgroundColor = AwtUtil.convert(font.getBackgroundColor());
         private boolean isUnderlined = false;
         private boolean isStrikeThrough = false;
     }
@@ -103,7 +102,7 @@ public final class SwingGraphics implements Graphics {
      * @param g2d     the Graphics2D object to render on
      * @param bounds  the bounds of the parent component
      */
-    public SwingGraphics(Graphics2D g2d, Rectangle bounds) {
+    public AwtGraphics(Graphics2D g2d, Rectangle bounds) {
         this.g2d = g2d;
         this.parentBounds = bounds;
         this.parentTransform = convert(g2d.getTransform());
@@ -195,7 +194,7 @@ public final class SwingGraphics implements Graphics {
         int w = parentBounds.width;
         int h = parentBounds.height;
         g2d.clipRect(0, 0, w, h);
-        g2d.setColor(SwingUtil.convert(Color.TRANSPARENT_WHITE));
+        g2d.setColor(AwtUtil.convert(Color.TRANSPARENT_WHITE));
         g2d.fillRect(0, 0, w, h);
 
         isDrawing = true;
@@ -228,7 +227,7 @@ public final class SwingGraphics implements Graphics {
         assert isDrawing : INSTANCE_HAS_ALREADY_BEEN_CLOSED;
 
         state.fillColor = color;
-        state.awtFillColor = SwingUtil.convert(color);
+        state.awtFillColor = AwtUtil.convert(color);
     }
 
     @Override
@@ -243,7 +242,7 @@ public final class SwingGraphics implements Graphics {
         BasicStroke stroke = createStroke(width, state.lineDashes, state.lineDashOffset);
         state.strokeWidth = width;
         state.strokeColor = c;
-        state.awtStrokeColor = SwingUtil.convert(state.strokeColor);
+        state.awtStrokeColor = AwtUtil.convert(state.strokeColor);
         g2d.setStroke(stroke);
     }
 
@@ -252,7 +251,7 @@ public final class SwingGraphics implements Graphics {
         assert isDrawing : INSTANCE_HAS_ALREADY_BEEN_CLOSED;
 
         state.strokeColor = c;
-        state.awtStrokeColor = SwingUtil.convert(state.strokeColor);
+        state.awtStrokeColor = AwtUtil.convert(state.strokeColor);
     }
 
     @Override
@@ -326,8 +325,8 @@ public final class SwingGraphics implements Graphics {
     public void setFont(Font font) {
         assert isDrawing : INSTANCE_HAS_ALREADY_BEEN_CLOSED;
 
-        state.awtTextColor = (SwingUtil.convert(font.getColor()));
-        state.awtBackgroundColor = SwingUtil.convert(font.getBackgroundColor());
+        state.awtTextColor = (AwtUtil.convert(font.getColor()));
+        state.awtBackgroundColor = AwtUtil.convert(font.getBackgroundColor());
         state.isUnderlined = font.isUnderline();
         state.isStrikeThrough = font.isStrikeThrough();
         state.font = font;
@@ -353,7 +352,7 @@ public final class SwingGraphics implements Graphics {
         assert isDrawing : INSTANCE_HAS_ALREADY_BEEN_CLOSED;
 
         g2d.setColor(state.awtStrokeColor);
-        Path2D swingPath = SwingUtil.convertToSwingPath(path);
+        Path2D swingPath = AwtUtil.convertToAwtPath(path);
         g2d.draw(swingPath);
     }
 
@@ -362,7 +361,7 @@ public final class SwingGraphics implements Graphics {
         assert isDrawing : INSTANCE_HAS_ALREADY_BEEN_CLOSED;
 
         g2d.setColor(state.awtFillColor);
-        Path2D swingPath = SwingUtil.convertToSwingPath(path);
+        Path2D swingPath = AwtUtil.convertToAwtPath(path);
         g2d.fill(swingPath);
     }
 
@@ -379,7 +378,7 @@ public final class SwingGraphics implements Graphics {
 
     @Override
     public void clip(Path2f path) {
-        g2d.setClip(SwingUtil.convertToSwingPath(path));
+        g2d.setClip(AwtUtil.convertToAwtPath(path));
     }
 
     @Override

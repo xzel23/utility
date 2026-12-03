@@ -1,7 +1,5 @@
-package com.dua3.utility.swing;
+package com.dua3.utility.awt;
 
-import com.dua3.utility.awt.AwtFontUtil;
-import com.dua3.utility.awt.AwtImageUtil;
 import com.dua3.utility.data.Image;
 import com.dua3.utility.lang.Platform;
 import com.dua3.utility.text.FontUtil;
@@ -23,14 +21,14 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Tests for the SwingGraphics class.
+ * Tests for the AwtGraphics class.
  * <p>
  * These tests run in headless mode and use software rendering to draw into a BufferedImage.
  * The generated image is compared to a reference image stored as a test resource.
  */
 @Timeout(value = 30, unit = TimeUnit.SECONDS)
-class SwingGraphicsTest extends AbstractGraphicsTest {
-    private static final Logger LOG = LogManager.getLogger(SwingGraphicsTest.class);
+class AwtGraphicsTest extends AbstractGraphicsTest {
+    private static final Logger LOG = LogManager.getLogger(AwtGraphicsTest.class);
 
     private static final int IMAGE_WIDTH = 1000;
     private static final int IMAGE_HEIGHT = 800;
@@ -67,11 +65,11 @@ class SwingGraphicsTest extends AbstractGraphicsTest {
         g2d = image.createGraphics();
 
         // Enable high quality rendering
-        SwingUtil.setRenderingQualityHigh(g2d);
+        AwtUtil.setRenderingQualityHigh(g2d);
 
-        // Create the SwingGraphics instance
+        // Create the AwtGraphics instance
         Rectangle bounds = new Rectangle(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
-        setGraphics(new SwingGraphics(g2d, bounds));
+        setGraphics(new AwtGraphics(g2d, bounds));
 
         super.setUp();
     }

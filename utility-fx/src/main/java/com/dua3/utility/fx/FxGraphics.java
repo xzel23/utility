@@ -1,6 +1,7 @@
 package com.dua3.utility.fx;
 
 import com.dua3.utility.data.Image;
+import com.dua3.utility.lang.LangUtil;
 import com.dua3.utility.math.geometry.Arc2f;
 import com.dua3.utility.math.geometry.ClosePath2f;
 import com.dua3.utility.math.geometry.Curve2f;
@@ -55,7 +56,7 @@ public class FxGraphics implements Graphics {
         Color strokeColor = Color.BLACK;
         javafx.scene.paint.Paint fxStrokeColor = javafx.scene.paint.Color.BLACK;
         float strokeWidth = 1.0f;
-        float[] lineDashes = EMPTY_DASHES;
+        float[] lineDashes = LangUtil.EMPTY_FLOAT_ARRAY;
         float lineDashOffset = 0;
 
         Color fillColor = Color.BLACK;

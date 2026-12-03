@@ -1,5 +1,6 @@
 package com.dua3.utility.swing;
 
+import com.dua3.utility.awt.AwtUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -54,7 +55,7 @@ class TextPaneThemeTest {
         assertEquals(reference.getBackground(), pane.getBackground());
         assertEquals(reference.getForeground(), pane.getTextComponent().getForeground());
         assertEquals(reference.getBackground(), pane.getTextComponent().getBackground());
-        assertEquals(SwingUtil.convert(reference.getForeground()), pane.getTextFont().getColor());
+        assertEquals(AwtUtil.convert(reference.getForeground()), pane.getTextFont().getColor());
     }
 
     private static void restore(UIDefaults defaults, String key, Object value) {

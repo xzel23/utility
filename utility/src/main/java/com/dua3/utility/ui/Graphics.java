@@ -2,7 +2,6 @@ package com.dua3.utility.ui;
 
 import com.dua3.utility.data.Color;
 import com.dua3.utility.data.Image;
-import com.dua3.utility.lang.LangUtil;
 import com.dua3.utility.math.MathUtil;
 import com.dua3.utility.math.geometry.AffineTransformation2f;
 import com.dua3.utility.math.geometry.Arc2f;
@@ -28,12 +27,6 @@ import java.util.function.DoubleBinaryOperator;
  * The Graphics interface provides an abstraction from the underlying rendering toolkit.
  */
 public interface Graphics extends AutoCloseable {
-
-    /**
-     * A constant representing the absence of a line dash pattern.
-     */
-    @SuppressWarnings({"PublicStaticArrayField", "java:S2386"})
-    float[] EMPTY_DASHES = LangUtil.EMPTY_FLOAT_ARRAY;
 
     /**
      * Get the width of this {@code Graphics} instance.
@@ -942,7 +935,7 @@ public interface Graphics extends AutoCloseable {
         Vector2f p1l = at.transform(p1);
 
         // 3. find circle's center
-        double sign = sweep != largeArc ? -1.0f : 1.0f;
+        double sign = sweep == largeArc ? 1.0f : -1.0f;
 
         double mx = (p1l.x() - p0l.x()) / 2;
         double my = (p1l.y() - p0l.y()) / 2;

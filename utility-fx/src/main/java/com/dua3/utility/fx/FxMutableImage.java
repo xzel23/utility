@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.nio.IntBuffer;
 
 /**
- * The FxBufferedImage class represents an image that integrates JavaFX and AWT components.
+ * The FxMutableImage class represents an image that integrates JavaFX and AWT components.
  * It is a subclass of BufferedImage and implements the Image interface.
  * This class provides the functionality to link a JavaFX Image with a BufferedImage
  * that shares the same underlying data buffer, enabling seamless interoperability

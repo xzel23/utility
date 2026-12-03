@@ -1,6 +1,7 @@
 package com.dua3.utility.swing;
 
 import com.dua3.utility.awt.AwtFontUtil;
+import com.dua3.utility.awt.AwtUtil;
 import com.dua3.utility.data.Color;
 import com.dua3.utility.lang.LangUtil;
 import com.dua3.utility.lang.Platform;
@@ -754,7 +755,7 @@ public class TextEditorPane extends TextPane implements RichTextEditorPane {
         if (selected.isEmpty()) {
             return;
         }
-        SwingUtil.copyToClipboard(selected);
+        AwtUtil.copyToClipboard(selected);
     }
 
     /**
@@ -778,7 +779,7 @@ public class TextEditorPane extends TextPane implements RichTextEditorPane {
         if (!editable) {
             return;
         }
-        SwingUtil.getTextFromClipboard().ifPresent(this::replaceSelection);
+        AwtUtil.getTextFromClipboard().ifPresent(this::replaceSelection);
     }
 
     /**
@@ -1176,9 +1177,9 @@ public class TextEditorPane extends TextPane implements RichTextEditorPane {
 
     private void moveCaretWord(boolean forward, boolean extendSelection, boolean toWordEnd) {
         int caret = model.getCaretPosition();
-        int target = !forward
-                ? model.previousWordStart(caret)
-                : (toWordEnd ? model.nextWordEnd(caret) : model.nextWordStart(caret));
+        int target = forward
+                ? (toWordEnd ? model.nextWordEnd(caret) : model.nextWordStart(caret))
+                : model.previousWordStart(caret);
         if (extendSelection) {
             model.selectPositionCaret(target);
         } else {
@@ -1692,7 +1693,7 @@ public class TextEditorPane extends TextPane implements RichTextEditorPane {
     private record ColorIcon(Color color) implements Icon {
         @Override
         public void paintIcon(Component c, Graphics g, int x, int y) {
-            java.awt.Color awt = SwingUtil.convert(color);
+            java.awt.Color awt = AwtUtil.convert(color);
             g.setColor(awt);
             g.fillRect(x, y, getIconWidth(), getIconHeight());
             g.setColor(Objects.equals(awt, java.awt.Color.BLACK) ? java.awt.Color.WHITE : java.awt.Color.BLACK);

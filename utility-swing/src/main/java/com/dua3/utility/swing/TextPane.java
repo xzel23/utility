@@ -1,7 +1,9 @@
 package com.dua3.utility.swing;
 
 import com.dua3.utility.awt.AwtFontUtil;
+import com.dua3.utility.awt.AwtGraphics;
 import com.dua3.utility.awt.AwtImageUtil;
+import com.dua3.utility.awt.AwtUtil;
 import com.dua3.utility.data.Image;
 import com.dua3.utility.math.MathUtil;
 import com.dua3.utility.text.Font;
@@ -243,7 +245,7 @@ public class TextPane extends JScrollPane implements RichTextPane {
         }
         textComponent.setForeground(color);
         if (!applyingTextAreaDefaults || useTextAreaForeground) {
-            textFont = textFont.withColor(SwingUtil.convert(color));
+            textFont = textFont.withColor(AwtUtil.convert(color));
             invalidateRenderLayout();
         }
         if (!applyingTextAreaDefaults) {
@@ -799,7 +801,7 @@ public class TextPane extends JScrollPane implements RichTextPane {
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D graphics2d = (Graphics2D) graphics.create();
-            try (SwingGraphics tableGraphics = new SwingGraphics(
+            try (AwtGraphics tableGraphics = new AwtGraphics(
                     graphics2d,
                     new Rectangle(0, 0, Math.max(1, getWidth()), Math.max(1, getHeight()))
             )) {
@@ -1330,7 +1332,7 @@ public class TextPane extends JScrollPane implements RichTextPane {
                 int logicalHeight = (int) Math.max(1L, Math.round(Math.ceil(getHeight() / scale)));
                 g2.scale(scale, scale);
 
-                try (SwingGraphics graphics = new SwingGraphics(g2, new Rectangle(0, 0, logicalWidth, logicalHeight))) {
+                try (AwtGraphics graphics = new AwtGraphics(g2, new Rectangle(0, 0, logicalWidth, logicalHeight))) {
                     graphics.reset();
                     graphics.setFont(textFont);
                     RichTextRenderer.renderFragmentLines(graphics, layout.renderLines());

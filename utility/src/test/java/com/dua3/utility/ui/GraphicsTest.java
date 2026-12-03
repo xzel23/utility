@@ -2,6 +2,7 @@ package com.dua3.utility.ui;
 
 import com.dua3.utility.data.Color;
 import com.dua3.utility.data.Image;
+import com.dua3.utility.lang.LangUtil;
 import com.dua3.utility.math.geometry.AffineTransformation2f;
 import com.dua3.utility.math.geometry.Arc2f;
 import com.dua3.utility.math.geometry.Dimension2f;
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,8 +27,6 @@ class GraphicsTest {
 
     @Test
     void testEnumsAndConstants() {
-        assertArrayEquals(new float[0], Graphics.EMPTY_DASHES);
-
         assertEquals(Graphics.TextWrapping.WRAP, Graphics.TextWrapping.valueOf("WRAP"));
         assertEquals(Graphics.TextWrapping.NO_WRAP, Graphics.TextWrapping.valueOf("NO_WRAP"));
         assertEquals(2, Graphics.TextWrapping.values().length);
@@ -109,7 +107,7 @@ class GraphicsTest {
         Color strokeColor = Color.BLACK;
         Color fillColor = Color.BLACK;
         float strokeWidth = 1.0f;
-        float[] lineDashes = Graphics.EMPTY_DASHES;
+        float[] lineDashes = LangUtil.EMPTY_FLOAT_ARRAY;
         float dashOffset = 0.0f;
 
         @Override public float getWidth() { return 800; }

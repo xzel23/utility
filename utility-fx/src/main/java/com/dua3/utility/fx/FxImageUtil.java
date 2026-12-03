@@ -33,9 +33,9 @@ public final class FxImageUtil implements ImageUtil<FxImage, FxMutableImage> {
     public FxImage load(Payload payload, LoadOption loadOption) throws IOException {
         try (payload) {
             String mime = MAGIC.getMimeType(payload.magic8Bytes());
-            LoadOption activeLoadOption = loadOption != LoadOption.AUTOMATIC
-                    ? loadOption
-                    : (mime.equals(MIME_TYPE_JPEG) ? LoadOption.RETAIN_DATA : LoadOption.DONT_RETAIN_DATA);
+            LoadOption activeLoadOption = loadOption == LoadOption.AUTOMATIC
+                    ? (mime.equals(MIME_TYPE_JPEG) ? LoadOption.RETAIN_DATA : LoadOption.DONT_RETAIN_DATA)
+                    : loadOption;
 
             return switch (activeLoadOption) {
                 case RETAIN_DATA -> {

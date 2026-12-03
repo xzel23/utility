@@ -1,13 +1,16 @@
 package com.dua3.utility.data;
 
+import com.dua3.utility.awt.AwtGraphics;
 import com.dua3.utility.awt.AwtImageUtil;
 import com.dua3.utility.io.Payload;
 import com.dua3.utility.spi.SpiLoader;
+import com.dua3.utility.ui.Graphics;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.awt.image.RenderedImage;
 import java.io.IOException;
@@ -513,6 +516,17 @@ public interface ImageUtil<I extends Image, M extends MutableImage> {
         b = Math.min((b * 255 + a / 2) / a, 0xFF);
 
         return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * Returns a graphics context that can be used to draw on the specified mutable image.
+     *
+     * @param image the mutable image for which to obtain a graphics context
+     * @return the graphics context associated with the specified image
+     */
+
+    default Graphics getGraphics(MutableImage image) {
+        return new AwtGraphics(image.createGraphics(), new Rectangle(image.getWidth(), image.getHeight()));
     }
 }
 

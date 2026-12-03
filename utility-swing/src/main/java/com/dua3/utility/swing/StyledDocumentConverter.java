@@ -5,6 +5,7 @@
 
 package com.dua3.utility.swing;
 
+import com.dua3.utility.awt.AwtUtil;
 import com.dua3.utility.data.Pair;
 import com.dua3.utility.math.MathUtil;
 import com.dua3.utility.text.AttributeBasedConverter;
@@ -48,8 +49,8 @@ public final class StyledDocumentConverter extends AttributeBasedConverter<Style
             StyleConstants.Italic, Font::isItalic,
             StyleConstants.Underline, Font::isUnderline,
             StyleConstants.StrikeThrough, Font::isStrikeThrough,
-            StyleConstants.Foreground, f -> SwingUtil.convert(f.getColor()),
-            StyleConstants.Background, f -> SwingUtil.convert(f.getBackgroundColor())
+            StyleConstants.Foreground, f -> AwtUtil.convert(f.getColor()),
+            StyleConstants.Background, f -> AwtUtil.convert(f.getBackgroundColor())
     );
 
     private StyledDocumentConverter() {

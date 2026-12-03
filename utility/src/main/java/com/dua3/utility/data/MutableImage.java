@@ -133,5 +133,4 @@ public abstract class MutableImage extends BufferedImage implements Image {
     public final ImageBuffer getBuffer() {
         return new ImageBuffer(getArgb(), width(), height());
     }
-
 }

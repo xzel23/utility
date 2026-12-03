@@ -1,6 +1,7 @@
 package com.dua3.utility.samples.graphics;
 
-import com.dua3.utility.swing.SwingGraphics;
+import com.dua3.utility.awt.AwtGraphics;
+import com.dua3.utility.awt.AwtUtil;
 import com.dua3.utility.swing.SwingUtil;
 import com.dua3.utility.samples.graphics.slides.LineDashes;
 
@@ -102,9 +103,9 @@ public final class SwingGraphicsSample extends JFrame implements IGraphicsSample
         protected void paintComponent(Graphics g) {
             super.paintComponent(g); // Clear panel before rendering
             Graphics2D g2d = (Graphics2D) g;
-            SwingUtil.setRenderingQualityHigh(g2d);
-            SwingGraphics swingGraphics = new SwingGraphics(g2d, g.getClipBounds());
-            slide.draw(swingGraphics);
+            AwtUtil.setRenderingQualityHigh(g2d);
+            AwtGraphics awtGraphics = new AwtGraphics(g2d, g.getClipBounds());
+            slide.draw(awtGraphics);
         }
     }
 }
