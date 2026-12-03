@@ -28,7 +28,7 @@ public final class FxMutableImage extends MutableImage implements FxImage {
      * @return an {@code FxMutableImage} instance created from the provided {@code Payload}
      * @throws IOException if an error occurs during reading or processing the image data
      */
-    static FxMutableImage loadImage(Payload payload) throws IOException {
+     public static FxMutableImage loadImage(Payload payload) throws IOException {
         return loadImage(payload, FxMutableImage::new);
     }
 

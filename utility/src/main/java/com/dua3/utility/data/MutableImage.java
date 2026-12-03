@@ -1,8 +1,11 @@
 package com.dua3.utility.data;
 
 import com.dua3.utility.awt.AwtGraphics;
+import com.dua3.utility.awt.AwtImage;
 import com.dua3.utility.awt.AwtUtil;
 import com.dua3.utility.io.Payload;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -25,7 +28,8 @@ import java.util.function.BiFunction;
  * and implements the {@link Image} interface. This abstract class provides a base
  * for image representations that allow direct manipulation of pixel data.
  */
-public abstract class MutableImage extends BufferedImage implements Image {
+public class MutableImage extends BufferedImage implements AwtImage {
+    private static final Logger LOG = LogManager.getLogger(MutableImage.class);
 
     private static final DirectColorModel DIRECT_COLOR_MODEL = new DirectColorModel(
             ColorSpace.getInstance(ColorSpace.CS_sRGB),
@@ -37,6 +41,17 @@ public abstract class MutableImage extends BufferedImage implements Image {
             true,       // premultiplied alpha
             DataBuffer.TYPE_INT
     );
+
+    /**
+     * Loads an image from the provided payload and returns an instance of {@code MutableImage}.
+     *
+     * @param payload the payload containing the image data to be loaded
+     * @return an {@code MutableImage} instance created from the provided payload
+     * @throws IOException if an I/O error occurs during the image loading process
+     */
+    public static MutableImage loadImage(Payload payload) throws IOException {
+        return loadImage(payload, MutableImage::new);
+    }
 
     /**
      * Creates a {@link WritableRaster} from the provided dimensions and pixel data.
@@ -71,9 +86,26 @@ public abstract class MutableImage extends BufferedImage implements Image {
      *               of {@code width * height}.
      * @throws IllegalArgumentException if the length of {@code data} does not match {@code width * height}
      */
-    protected MutableImage(int width, int height, int[] data) {
+    public MutableImage(int width, int height, int[] data) {
         super(DIRECT_COLOR_MODEL, createRaster(width, height, data), true, null);
         this.buffer = new ImageBuffer(data, width, height);
+        if (data.length < width * height) {
+            throw new IllegalArgumentException("data.length < width * height");
+        }
+        if (data.length > width * height) {
+            LOG.warn("data.length > width * height");
+        }
+    }
+
+    /**
+     * Constructs a {@code MutableImage} instance with the specified dimensions and pixel data.
+     *
+     * @param width  the width of the image, in pixels
+     * @param height the height of the image, in pixels
+     * @throws IllegalArgumentException if the length of {@code data} does not match {@code width * height}
+     */
+    public MutableImage(int width, int height) {
+        this(width, height, new int[width * height]);
     }
 
     /**

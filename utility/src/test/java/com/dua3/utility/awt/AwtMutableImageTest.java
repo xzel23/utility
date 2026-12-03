@@ -1,6 +1,7 @@
 package com.dua3.utility.awt;
 
 import com.dua3.utility.data.ImageBuffer;
+import com.dua3.utility.data.MutableImage;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -9,16 +10,16 @@ import java.io.InputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for the {@link AwtMutableImage} class.
+ * Unit tests for the {@link MutableImage} class.
  */
-class AwtMutableImageTest {
+class MutableImageTest {
 
     @Test
     void testCreateWithDimensions() {
         int width = 100;
         int height = 80;
 
-        AwtMutableImage image = AwtImageUtil.getInstance().createImage(width, height);
+        MutableImage image = AwtImageUtil.getInstance().createImage(width, height);
 
         assertNotNull(image);
         assertEquals(width, image.width());
@@ -37,7 +38,7 @@ class AwtMutableImageTest {
             data[i] = 0xFF000000 | (i & 0xFFFFFF); // Set alpha to 255 and use index as color
         }
 
-        AwtMutableImage image = AwtImageUtil.getInstance().createImage(width, height, data);
+        MutableImage image = AwtImageUtil.getInstance().createImage(width, height, data);
 
         assertNotNull(image);
         assertEquals(width, image.width());
@@ -59,7 +60,7 @@ class AwtMutableImageTest {
             data[i] = 0xFF000000 | (i & 0xFFFFFF);
         }
 
-        AwtMutableImage image = AwtImageUtil.getInstance().createImage(width, height, data);
+        MutableImage image = AwtImageUtil.getInstance().createImage(width, height, data);
         ImageBuffer buffer = image.getBuffer();
 
         assertNotNull(buffer);
@@ -73,7 +74,7 @@ class AwtMutableImageTest {
         int width = 200;
         int height = 150;
 
-        AwtMutableImage image = AwtImageUtil.getInstance().createImage(width, height);
+        MutableImage image = AwtImageUtil.getInstance().createImage(width, height);
 
         assertEquals(width, image.width());
         assertEquals(height, image.height());
@@ -92,7 +93,7 @@ class AwtMutableImageTest {
             data[i] = 0xFF000000 | (i & 0xFFFFFF);
         }
 
-        AwtMutableImage image = AwtImageUtil.getInstance().createImage(width, height, data);
+        MutableImage image = AwtImageUtil.getInstance().createImage(width, height, data);
         int[] retrievedData = image.getArgb();
 
         assertNotNull(retrievedData);
@@ -102,7 +103,7 @@ class AwtMutableImageTest {
 
     @Test
     void testLoad() throws IOException {
-        try (InputStream in = AwtMutableImageTest.class.getResourceAsStream("image.jpg")) {
+        try (InputStream in = MutableImageTest.class.getResourceAsStream("image.jpg")) {
             AwtImage image = AwtImageUtil.getInstance().load(in);
             assertNotNull(image);
             assertEquals(1024, image.getWidth());
@@ -112,8 +113,8 @@ class AwtMutableImageTest {
 
     @Test
     void testLoadMutable() throws IOException {
-        try (InputStream in = AwtMutableImageTest.class.getResourceAsStream("image.jpg")) {
-            AwtMutableImage image = AwtImageUtil.getInstance().loadMutable(in);
+        try (InputStream in = MutableImageTest.class.getResourceAsStream("image.jpg")) {
+            MutableImage image = AwtImageUtil.getInstance().loadMutable(in);
             assertNotNull(image);
             assertEquals(1024, image.getWidth());
             assertEquals(1024, image.getHeight());

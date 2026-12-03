@@ -1,6 +1,7 @@
 package com.dua3.utility.awt;
 
 import com.dua3.utility.data.ImageUtil;
+import com.dua3.utility.data.MutableImage;
 import com.dua3.utility.io.Payload;
 
 import javax.imageio.ImageIO;
@@ -13,7 +14,7 @@ import java.util.Iterator;
 /**
  * An implementation of the ImageUtil interface for working with awt images.
  */
-public final class AwtImageUtil implements ImageUtil<AwtImage, AwtMutableImage> {
+public final class AwtImageUtil implements ImageUtil<AwtImage, MutableImage> {
 
     private static final class SingletonHolder {
         private static final AwtImageUtil INSTANCE = new AwtImageUtil();
@@ -48,7 +49,7 @@ public final class AwtImageUtil implements ImageUtil<AwtImage, AwtMutableImage> 
             try {
                 reader.setInput(iis);
                 BufferedImage image = reader.read(0);
-                AwtMutableImage awtImage = new AwtMutableImage(image.getWidth(), image.getHeight(), null);
+                MutableImage awtImage = new MutableImage(image.getWidth(), image.getHeight());
                 awtImage.getGraphics().drawImage(image, 0, 0, null);
                 return awtImage;
             } finally {
@@ -58,18 +59,18 @@ public final class AwtImageUtil implements ImageUtil<AwtImage, AwtMutableImage> 
     }
 
     @Override
-    public AwtMutableImage loadMutable(Payload payload) throws IOException {
-        return AwtMutableImage.loadImage(payload);
+    public MutableImage loadMutable(Payload payload) throws IOException {
+        return MutableImage.loadImage(payload);
     }
 
     @Override
-    public AwtMutableImage createImage(int w, int h, int[] data) {
-        return new AwtMutableImage(w, h, data);
+    public MutableImage createImage(int w, int h, int[] data) {
+        return new MutableImage(w, h, data);
     }
 
     @Override
-    public AwtMutableImage createImage(int w, int h) {
-        return new AwtMutableImage(w, h, null);
+    public MutableImage createImage(int w, int h) {
+        return new MutableImage(w, h);
     }
 
     /**
@@ -81,8 +82,8 @@ public final class AwtImageUtil implements ImageUtil<AwtImage, AwtMutableImage> 
      * @return the converted {@code AwtImage} instance
      */
     @Override
-    public AwtMutableImage toImage(com.dua3.utility.data.Image img) {
-        if (img instanceof AwtMutableImage awtImage) {
+    public MutableImage toImage(com.dua3.utility.data.Image img) {
+        if (img instanceof MutableImage awtImage) {
             return awtImage;
         }
 
@@ -90,17 +91,17 @@ public final class AwtImageUtil implements ImageUtil<AwtImage, AwtMutableImage> 
     }
 
     /**
-     * Converts a {@link BufferedImage} to an {@link AwtMutableImage}.
+     * Converts a {@link BufferedImage} to an {@link MutableImage}.
      *
      * @param img the BufferedImage to be converted
      * @return the converted AwtImage
      */
-    public AwtMutableImage toMutableImage(BufferedImage img) {
-        if (img instanceof AwtMutableImage awtImage) {
+    public MutableImage toMutableImage(BufferedImage img) {
+        if (img instanceof MutableImage awtImage) {
             return awtImage;
         }
 
-        AwtMutableImage awtImage = createImage(img.getWidth(), img.getHeight());
+        MutableImage awtImage = createImage(img.getWidth(), img.getHeight());
         awtImage.getGraphics().drawImage(img, 0, 0, null);
         return awtImage;
     }

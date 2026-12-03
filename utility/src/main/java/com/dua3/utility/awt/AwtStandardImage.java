@@ -19,7 +19,7 @@ public final class AwtStandardImage implements AwtImage {
 
     private final MutableImage image;
 
-    AwtStandardImage(AwtMutableImage image) {
+    AwtStandardImage(MutableImage image) {
         this.image = image;
     }
 

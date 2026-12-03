@@ -1,6 +1,7 @@
 package com.dua3.utility.awt;
 
 import com.dua3.utility.data.Image;
+import com.dua3.utility.data.MutableImage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class AwtImageUtilTest {
         int width = 100;
         int height = 80;
 
-        AwtMutableImage image = imageUtil.createImage(width, height);
+        MutableImage image = imageUtil.createImage(width, height);
 
         assertNotNull(image);
         assertEquals(width, image.width());
@@ -96,7 +97,7 @@ class AwtImageUtilTest {
         };
 
         // Convert the test image to AWT mutable image
-        AwtMutableImage convertedImage = imageUtil.toImage(testImage);
+        MutableImage convertedImage = imageUtil.toImage(testImage);
 
         assertNotNull(convertedImage);
         assertEquals(width, convertedImage.width());
@@ -105,11 +106,11 @@ class AwtImageUtilTest {
     }
 
     @Test
-    void testToImage_fromAwtMutableImage() {
+    void testToImage_fromMutableImage() {
         // Create an AWT mutable image
         int width = 30;
         int height = 25;
-        AwtMutableImage originalImage = AwtImageUtil.getInstance().createImage(width, height);
+        MutableImage originalImage = AwtImageUtil.getInstance().createImage(width, height);
 
         // Converting an AWT mutable image should return the same instance
         Image convertedImage = imageUtil.toImage(originalImage);
@@ -133,7 +134,7 @@ class AwtImageUtilTest {
         }
 
         // Convert the BufferedImage to AWT mutable image
-        AwtMutableImage convertedImage = imageUtil.toMutableImage(bufferedImage);
+        MutableImage convertedImage = imageUtil.toMutableImage(bufferedImage);
 
         assertNotNull(convertedImage);
         assertEquals(width, convertedImage.width());
@@ -148,9 +149,9 @@ class AwtImageUtilTest {
     }
 
     @Test
-    void testToMutableImage_fromAwtMutableImage() {
-        AwtMutableImage originalImage = imageUtil.createImage(30, 25);
-        AwtMutableImage convertedImage = imageUtil.toMutableImage(originalImage);
+    void testToMutableImage_fromMutableImage() {
+        MutableImage originalImage = imageUtil.createImage(30, 25);
+        MutableImage convertedImage = imageUtil.toMutableImage(originalImage);
         assertSame(originalImage, convertedImage);
     }
 
@@ -164,7 +165,7 @@ class AwtImageUtilTest {
 
     @Test
     void testLoad() throws Exception {
-        try (InputStream in = AwtMutableImageTest.class.getResourceAsStream("image.jpg")) {
+        try (InputStream in = MutableImageTest.class.getResourceAsStream("image.jpg")) {
             AwtImage image = imageUtil.load(in);
             assertNotNull(image);
             assertEquals(1024, image.getWidth());
@@ -174,8 +175,8 @@ class AwtImageUtilTest {
 
     @Test
     void testLoadMutable() throws Exception {
-        try (InputStream in = AwtMutableImageTest.class.getResourceAsStream("image.jpg")) {
-            AwtMutableImage image = imageUtil.loadMutable(in);
+        try (InputStream in = MutableImageTest.class.getResourceAsStream("image.jpg")) {
+            MutableImage image = imageUtil.loadMutable(in);
             assertNotNull(image);
             assertEquals(1024, image.getWidth());
             assertEquals(1024, image.getHeight());

@@ -1,5 +1,6 @@
 package com.dua3.utility.awt;
 
+import com.dua3.utility.data.MutableImage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class AwtStandardImageTest {
     private int width;
     private int height;
     private int[] data;
-    private AwtMutableImage mutableImage;
+    private MutableImage mutableImage;
     private AwtStandardImage standardImage;
 
     @BeforeEach
@@ -30,7 +31,7 @@ class AwtStandardImageTest {
         for (int i = 0; i < data.length; i++) {
             data[i] = 0xFF000000 | (i & 0xFFFFFF);
         }
-        mutableImage = new AwtMutableImage(width, height, data);
+        mutableImage = new MutableImage(width, height, data);
         standardImage = new AwtStandardImage(mutableImage);
     }
 
