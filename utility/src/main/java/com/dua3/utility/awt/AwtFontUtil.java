@@ -193,7 +193,7 @@ public final class AwtFontUtil implements FontUtil {
     public List<Font> loadFonts(InputStream in) throws IOException {
         try {
             java.awt.Font[] awtFonts = java.awt.Font.createFonts(in);
-            return Arrays.stream(awtFonts).map(this::convert).toList();
+            return Arrays.stream(awtFonts).map(this::embeddedFont).toList();
         } catch (FontFormatException e) {
             throw new IOException(e);
         }
@@ -208,12 +208,15 @@ public final class AwtFontUtil implements FontUtil {
      */
     public Font loadType1Font(InputStream in) throws IOException {
         try {
-            java.awt.Font face = java.awt.Font.createFont(java.awt.Font.TYPE1_FONT, in);
-            FontData data = getFontData(face, List.of(face.getFamily(Locale.ROOT)), false, false);
-            return new EmbeddedFont(face, face, data, Color.BLACK, Color.TRANSPARENT_WHITE);
+            return embeddedFont(java.awt.Font.createFont(java.awt.Font.TYPE1_FONT, in));
         } catch (FontFormatException e) {
             throw new IOException(e);
         }
+    }
+
+    private Font embeddedFont(java.awt.Font face) {
+        FontData data = getFontData(face, List.of(face.getFamily(Locale.ROOT)), false, false);
+        return new EmbeddedFont(face, face, data, Color.BLACK, Color.TRANSPARENT_WHITE);
     }
 
     private static class FontList {
