@@ -1,10 +1,14 @@
 package com.dua3.utility.data;
 
+import com.dua3.utility.awt.AwtGraphics;
+import com.dua3.utility.awt.AwtUtil;
 import com.dua3.utility.io.Payload;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
@@ -132,5 +136,16 @@ public abstract class MutableImage extends BufferedImage implements Image {
      */
     public final ImageBuffer getBuffer() {
         return new ImageBuffer(getArgb(), width(), height());
+    }
+
+    /**
+     * Creates an {@link AwtGraphics} instance for drawing on this image.
+     *
+     * @return a new {@link AwtGraphics} backed by this image's graphics context and bounds
+     */
+    public AwtGraphics createAwtGraphics() {
+        Graphics2D g2d = createGraphics();
+        AwtUtil.setRenderingQualityHigh(g2d);
+        return new AwtGraphics(g2d, new Rectangle(width(), height()));
     }
 }

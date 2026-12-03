@@ -509,4 +509,13 @@ public final class AwtGraphics implements Graphics {
 
         return FONT_UTIL;
     }
+
+    /**
+     * Returns the underlying AWT graphics context used for rendering.
+     *
+     * @return the wrapped {@link Graphics2D} instance
+     */
+    public Graphics2D graphics2D() {
+        return g2d;
+    }
 }
