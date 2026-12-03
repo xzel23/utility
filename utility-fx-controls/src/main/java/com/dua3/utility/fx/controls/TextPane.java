@@ -40,6 +40,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -138,6 +139,7 @@ public class TextPane extends Control implements RichTextPane {
     private final ObjectProperty<ToRichText> text = new SimpleObjectProperty<>(this, "text", RichText.emptyText());
     private final BooleanProperty wrapText = new SimpleBooleanProperty(this, "wrapText", false);
     private final ObjectProperty<Font> font = new SimpleObjectProperty<>(this, "font", FONT_UTIL.getDefaultFont());
+    private final ReadOnlyObjectWrapper<Font> textFont = new ReadOnlyObjectWrapper<>(this, "textFont", font.get());
     private boolean useTextAreaTextFill = true;
     private final DoubleProperty displayScale = new SimpleDoubleProperty(this, "displayScale", 1.0);
     private final ObjectProperty<Consumer<URI>> hyperlinkHandler = new SimpleObjectProperty<>(this, "hyperlinkHandler", TextPane::openUriUsingDesktop);
@@ -151,7 +153,11 @@ public class TextPane extends Control implements RichTextPane {
      * Create an empty {@code TextPane}.
      */
     public TextPane() {
-        font.addListener((obs, oldValue, newValue) -> useTextAreaTextFill = false);
+        font.addListener((obs, oldValue, newValue) -> {
+            useTextAreaTextFill = false;
+            updateTextFont();
+        });
+        skinProperty().addListener((obs, oldSkin, newSkin) -> updateTextFont());
         getStyleClass().setAll("text-input", "text-area", DEFAULT_STYLE_CLASS);
         selectable.addListener((obs, oldValue, newValue) -> {
             if (newValue == Boolean.TRUE) {
@@ -365,6 +371,7 @@ public class TextPane extends Control implements RichTextPane {
     public final void setFont(Font value) {
         useTextAreaTextFill = false;
         font.set(value);
+        updateTextFont();
     }
 
     @Override
@@ -484,7 +491,21 @@ public class TextPane extends Control implements RichTextPane {
 
     @Override
     public Font getTextFont() {
-        return useTextAreaTextFill ? getFont().withColor(themeTextColor()) : getFont();
+        return textFont.get();
+    }
+
+    /**
+     * Returns the effective text font, including the CSS foreground when the pane uses theme colors.
+     *
+     * @return the read-only rendering font property
+     */
+    public final ReadOnlyObjectProperty<Font> textFontProperty() {
+        return textFont.getReadOnlyProperty();
+    }
+
+    private void updateTextFont() {
+        Font baseFont = getFont();
+        textFont.set(useTextAreaTextFill ? baseFont.withColor(themeTextColor()) : baseFont);
     }
 
     private Color themeTextColor() {
@@ -1559,6 +1580,7 @@ public class TextPane extends Control implements RichTextPane {
         private final StyleableObjectProperty<Paint> textFill = new StyleableObjectProperty<>(javafx.scene.paint.Color.BLACK) {
             @Override
             protected void invalidated() {
+                getSkinnable().updateTextFont();
                 if (editor != null) {
                     editor.refreshTypingStylesForTextAreaColors();
                 }
@@ -1752,7 +1774,7 @@ public class TextPane extends Control implements RichTextPane {
                 scrollPane.setHbarPolicy(nv ? ScrollPane.ScrollBarPolicy.NEVER : ScrollPane.ScrollBarPolicy.AS_NEEDED);
                 invalidate();
             });
-            control.fontProperty().addListener((obs, oldVal, newVal) -> invalidate());
+            registerChangeListener(control.textFontProperty(), obs -> invalidate());
             control.displayScaleProperty().addListener((obs, oldVal, newVal) -> invalidate());
             control.widthProperty().addListener((obs, oldVal, newVal) -> invalidate());
             control.heightProperty().addListener((obs, oldVal, newVal) -> invalidate());
@@ -2112,8 +2134,10 @@ public class TextPane extends Control implements RichTextPane {
                 if (dragAutoscrollTimeline.getStatus() != Animation.Status.RUNNING) {
                     dragAutoscrollTimeline.play();
                 }
-            } else if (dragAutoscrollTimeline.getStatus() == Animation.Status.RUNNING) {
-                dragAutoscrollTimeline.stop();
+            } else {
+                if (dragAutoscrollTimeline.getStatus() == Animation.Status.RUNNING) {
+                    dragAutoscrollTimeline.stop();
+                }
             }
         }
 
@@ -2133,9 +2157,11 @@ public class TextPane extends Control implements RichTextPane {
             if (dragSceneY < viewport.getMinY() + DRAG_AUTOSCROLL_EDGE) {
                 double over = viewport.getMinY() + DRAG_AUTOSCROLL_EDGE - dragSceneY;
                 deltaY = -dragAutoscrollPixels(over);
-            } else if (dragSceneY > viewport.getMaxY() - DRAG_AUTOSCROLL_EDGE) {
-                double over = dragSceneY - (viewport.getMaxY() - DRAG_AUTOSCROLL_EDGE);
-                deltaY = dragAutoscrollPixels(over);
+            } else {
+                if (dragSceneY > viewport.getMaxY() - DRAG_AUTOSCROLL_EDGE) {
+                    double over = dragSceneY - (viewport.getMaxY() - DRAG_AUTOSCROLL_EDGE);
+                    deltaY = dragAutoscrollPixels(over);
+                }
             }
 
             if (deltaY == 0.0) {
@@ -2241,8 +2267,10 @@ public class TextPane extends Control implements RichTextPane {
 
             if (x < left) {
                 targetOffset = x - CARET_AUTOSCROLL_MARGIN;
-            } else if (x + width > right) {
-                targetOffset = x + width - viewportWidth + CARET_AUTOSCROLL_MARGIN;
+            } else {
+                if (x + width > right) {
+                    targetOffset = x + width - viewportWidth + CARET_AUTOSCROLL_MARGIN;
+                }
             }
 
             targetOffset = Math.clamp(targetOffset, 0.0, maxOffset);
@@ -2270,8 +2298,10 @@ public class TextPane extends Control implements RichTextPane {
 
             if (top < visibleTop) {
                 targetOffset = top - CARET_AUTOSCROLL_MARGIN;
-            } else if (bottom > visibleBottom) {
-                targetOffset = bottom - viewportHeight + CARET_AUTOSCROLL_MARGIN;
+            } else {
+                if (bottom > visibleBottom) {
+                    targetOffset = bottom - viewportHeight + CARET_AUTOSCROLL_MARGIN;
+                }
             }
 
             targetOffset = Math.clamp(targetOffset, 0.0, maxOffset);
@@ -2505,8 +2535,10 @@ public class TextPane extends Control implements RichTextPane {
                 Bounds viewport = scrollPane.getViewportBounds();
                 if (viewport.getWidth() > 1.0 && viewport.getHeight() > 1.0) {
                     ensureCaretVisible(editor, availableWidth);
-                } else if (editor.getCaretPosition() == editor.getLength()) {
-                    scrollPane.setVvalue(1.0);
+                } else {
+                    if (editor.getCaretPosition() == editor.getLength()) {
+                        scrollPane.setVvalue(1.0);
+                    }
                 }
                 caretVisibilityRequested = false;
             }
@@ -2842,10 +2874,12 @@ public class TextPane extends Control implements RichTextPane {
                             marker.setFill(javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35));
                             selectionLayer.getChildren().add(marker);
                         }
-                    } else if (isInlinePlacementSelected(layout.layoutTextData(), placement, sourceSelStart, sourceSelEnd)) {
-                        Rectangle marker = createInlineSelectionMarker(placement);
-                        marker.setFill(javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35));
-                        selectionLayer.getChildren().add(marker);
+                    } else {
+                        if (isInlinePlacementSelected(layout.layoutTextData(), placement, sourceSelStart, sourceSelEnd)) {
+                            Rectangle marker = createInlineSelectionMarker(placement);
+                            marker.setFill(javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35));
+                            selectionLayer.getChildren().add(marker);
+                        }
                     }
                 }
 
