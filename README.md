@@ -235,6 +235,24 @@ could not be loaded.
 
 ## Changes
 
+## 26.0.0
+
+**Breaking Changes**
+
+- remove AwtMutableImage; use MutableImage instead for Swing/AWT
+- split SwingUtil into SwingUtil (needs java.desktop) and AWTUtil (does not depend on java.desktop)
+
+**New Features**
+
+- add underline font metrics to the `Font` class
+- add highlighting support to TextPane
+
+**Other Changes**
+
+- enable fractional font metrics by default for AWT rendering
+- several improvements in font handling
+- fix flickering in PinBoard class when changing the scale
+
 ## 25.2.7
 
 - declare TiledCanvas public
