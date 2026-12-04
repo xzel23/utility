@@ -1,49 +1,49 @@
 [release]
 schemaVersion = 2
-bomVersion = "25.2.7"
-publishedRevision = "9130b71a0276e34f91811f59812b7b79f2c5c434"
+bomVersion = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 
 [modules.utility]
-version = "25.2.7"
-publishedRevision = "9130b71a0276e34f91811f59812b7b79f2c5c434"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility"]
 
 [modules.utility-db]
-version = "25.2.0"
-publishedRevision = "011b50fc7630af0979bf39a568cb624364a947d1"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-db"]
 
 [modules.utility-swing]
-version = "25.2.0"
-publishedRevision = "011b50fc7630af0979bf39a568cb624364a947d1"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-swing"]
 
 [modules.utility-fx]
-version = "25.2.5"
-publishedRevision = "7040fd0e7c8df5e758e7334adc9c29d3d42962bf"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-fx"]
 
 [modules.utility-fx-icons]
-version = "25.2.0"
-publishedRevision = "011b50fc7630af0979bf39a568cb624364a947d1"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-fx-icons"]
 
 [modules.utility-fx-icons-ikonli]
-version = "25.2.0"
-publishedRevision = "011b50fc7630af0979bf39a568cb624364a947d1"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-fx-icons-ikonli"]
 
 [modules.utility-fx-controls]
-version = "25.2.7"
-publishedRevision = "9130b71a0276e34f91811f59812b7b79f2c5c434"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-fx-controls"]
 
 [modules.utility-fx-db]
-version = "25.2.0"
-publishedRevision = "011b50fc7630af0979bf39a568cb624364a947d1"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-fx-db"]
 
 [modules.utility-fx-web]
-version = "25.2.1"
-publishedRevision = "0f9bba44e6b7badaca32bec093a0b348d0617eb9"
+version = "26.0.0"
+publishedRevision = "9461950a1a4243c2a87291700a333b0806977102"
 paths = ["utility-fx-web"]
