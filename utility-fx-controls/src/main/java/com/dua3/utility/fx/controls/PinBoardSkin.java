@@ -459,8 +459,10 @@ class PinBoardSkin extends SkinBase<PinBoard> {
                     calcScrollPosition(oldY - boardArea.getMinY(), 0, boardArea.getHeight(), viewportAfter.getHeight())
             );
 
-            // The regular refresh queue runs outside this pulse, after the scaled
-            // content has already been painted. Update it now instead.
+            // ScrollPane publishes the restored viewport offset during layout.
+            // Use that offset to select the visible items for this pulse.
+            scrollPane.requestLayout();
+            scrollPane.layout();
             updateNodes();
         }
     }

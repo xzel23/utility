@@ -258,6 +258,50 @@ class PinBoardTest extends FxTestBase {
         checked.get(10, TimeUnit.SECONDS);
     }
 
+    @Test
+    void zoomFromBottomKeepsItemsVisibleInTheFirstScaledFrame() throws Exception {
+        CompletableFuture<Void> checked = new CompletableFuture<>();
+        runOnFxThreadAndWait(() -> {
+            PinBoard board = new PinBoard();
+            List<PinBoard.Item> items = new ArrayList<>();
+            for (int i = 0; i < 500; i++) {
+                Node page = new Rectangle(600, 400);
+                items.add(new PinBoard.Item("page " + i, new Rectangle2D(0, i * 400, 600, 400), () -> page));
+            }
+            board.pin(items);
+            Scene scene = addToScene(board);
+            ScrollPane scrollPane = (ScrollPane) board.lookup(".scroll-pane");
+            Node pane = ((Group) scrollPane.getContent()).getChildren().getFirst();
+            board.setScrollPosition(0, 1);
+            scrollPane.requestLayout();
+            scene.getRoot().layout();
+            double anchor = board.getViewPortInBoardCoordinates().getMinY();
+            assertEquals(board.getArea().getMaxY(), board.getViewPortInBoardCoordinates().getMaxY(), 1.0);
+
+            scene.addPostLayoutPulseListener(new Runnable() {
+                @Override
+                @SuppressFBWarnings("FE_FLOATING_POINT_EQUALITY")
+                public void run() {
+                    if (pane.getScaleX() != 1.5) {
+                        return;
+                    }
+                    scene.removePostLayoutPulseListener(this);
+                    try {
+                        Rectangle2D viewport = board.getViewPortInBoardCoordinates();
+                        assertEquals(anchor, viewport.getMinY(), 1.0);
+                        assertEquals(items.stream().filter(item -> item.area().intersects(viewport)).toList(),
+                                List.copyOf(board.getVisibleItems()));
+                        checked.complete(null);
+                    } catch (Throwable failure) {
+                        checked.completeExceptionally(failure);
+                    }
+                }
+            });
+            board.setDisplayScale(1.5);
+        });
+        checked.get(10, TimeUnit.SECONDS);
+    }
+
     /**
      * Test setting scroll bar policies.
      */
