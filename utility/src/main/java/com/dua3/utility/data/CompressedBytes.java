@@ -57,6 +57,7 @@ public final class CompressedBytes {
      * @param in the InputStream containing the compressed data to be loaded
      * @return a {@code CompressedBytes} instance representing the loaded compressed data
      * @throws IOException if an I/O error occurs while reading from the InputStream
+     * @throws IllegalArgumentException if the input data is empty
      */
     public static CompressedBytes loadCompressedData(InputStream in) throws IOException {
         return loadCompressedData(in.readAllBytes());
