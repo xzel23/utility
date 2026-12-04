@@ -96,10 +96,12 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.SequencedCollection;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -118,6 +120,7 @@ import java.util.function.Function;
 @SuppressWarnings({"NumericCastThatLosesPrecision", "java:S110", "java:S6878"})
 public class TextPane extends Control implements RichTextPane {
     private static final Logger LOG = LogManager.getLogger(TextPane.class);
+    private List<TextHighlight> textHighlights = List.of();
 
     /**
      * A shared instance of {@link FxFontUtil} used for font-related utilities
@@ -267,6 +270,39 @@ public class TextPane extends Control implements RichTextPane {
     public RichText getSelectedText() {
         IndexRange range = getSelection();
         return getText().subSequence(range.getStart(), range.getEnd());
+    }
+
+    /**
+     * Scrolls the displayed text to make a source text position visible.
+     *
+     * @param position character offset in the displayed rich text
+     */
+    public void scrollToTextPosition(int position) {
+        applyCss();
+        layout();
+        if (getSkin() instanceof TextPaneSkin skin) {
+            skin.ensureTextPositionVisible(Math.clamp(position, 0, getText().length()), skin.getAvailableWidth());
+        }
+    }
+
+    /**
+     * A colored overlay for a source text range.
+     *
+     * @param range the character range in the displayed rich text
+     * @param fill the overlay paint
+     */
+    public record TextHighlight(IndexRange range, Paint fill) {}
+
+    /**
+     * Replaces the text overlays. An empty list removes them.
+     *
+     * @param highlights non-overlapping text highlights
+     */
+    public void setTextHighlights(List<TextHighlight> highlights) {
+        textHighlights = List.copyOf(highlights);
+        if (getSkin() instanceof TextPaneSkin skin) {
+            skin.invalidate();
+        }
     }
 
     /**
@@ -1560,6 +1596,7 @@ public class TextPane extends Control implements RichTextPane {
         private static final SequencedCollection<String> AVAILABLE_FONTS = FxFontUtil.getInstance().getFamilies(FontUtil.FontTypes.ALL);
         private static final Float[] DEFAULT_FONT_SIZES = {8.0f, 9.0f, 10.0f, 11.0f, 12.0f, 14.0f, 16.0f, 18.0f, 20.0f, 24.0f, 28.0f, 32.0f, 36.0f, 40.0f, 48.0f, 56.0f, 64.0f};
         private final Pane contentPane = new Pane();
+        private final Pane highlightLayer = new Pane();
         private final Pane selectionLayer = new Pane();
         private final TiledCanvas canvas = new TiledCanvas();
         private final Pane inlineLayer = new Pane();
@@ -1632,13 +1669,16 @@ public class TextPane extends Control implements RichTextPane {
             contentPane.heightProperty().addListener((obs, oldValue, newValue) ->
                     contentBackground.resize(contentPane.getWidth(), newValue.doubleValue()));
             inlineLayer.setManaged(false);
+            highlightLayer.setManaged(false);
+            highlightLayer.setMouseTransparent(true);
+            highlightLayer.getStyleClass().add("text-highlights");
             selectionLayer.setManaged(false);
             caretLayer.setManaged(false);
             selectionLayer.setMouseTransparent(true);
             caretLayer.setMouseTransparent(true);
             // Keep selection overlay above text and inline nodes so selection stays visible
             // even when text background colors or inline controls are present.
-            contentPane.getChildren().setAll(contentBackground, canvas, inlineLayer, selectionLayer, caretLayer);
+            contentPane.getChildren().setAll(contentBackground, canvas, inlineLayer, highlightLayer, selectionLayer, caretLayer);
             contentPane.setMinSize(0.0, 0.0);
             contentPane.setPrefSize(0.0, 0.0);
 
@@ -2214,13 +2254,12 @@ public class TextPane extends Control implements RichTextPane {
             return scrollPane.localToScene(scrollPane.getBoundsInLocal());
         }
 
-        private void ensureCaretVisible(TextEditorPane editor, double availableWidth) {
-            int caret = editor.getCaretPosition();
+        private void ensureTextPositionVisible(int position, double availableWidth) {
             for (Node node : inlineLayer.getChildren()) {
                 if (node instanceof TableNode tableNode) {
                     RichTextTableHelper.Table table = tableNode.tableLayout().table();
-                    if (caret >= table.start() && caret < table.end()) {
-                        RichTextTableHelper.caretForSourcePosition(tableNode.tableLayout(), caret, FONT_UTIL)
+                    if (position >= table.start() && position < table.end()) {
+                        RichTextTableHelper.caretForSourcePosition(tableNode.tableLayout(), position, FONT_UTIL)
                                 .ifPresent(tableCaret -> {
                                     Bounds bounds = tableNode.getBoundsInParent();
                                     scrollHorizontallyToInclude(bounds.getMinX() + tableCaret.x(), 1.0);
@@ -2233,19 +2272,22 @@ public class TextPane extends Control implements RichTextPane {
                     }
                 }
             }
-            List<VisualLine> lines = editor.buildVisualLines(availableWidth);
+            TextPane control = getSkinnable();
+            List<VisualLine> lines = editor == null
+                    ? control.selectionVisualLines(availableWidth)
+                    : editor.buildVisualLines(availableWidth);
             if (lines.isEmpty()) {
                 return;
             }
 
-            int lineIndex = RichTextVisualLayoutHelper.lineIndexForCaret(lines, caret);
+            int lineIndex = RichTextVisualLayoutHelper.lineIndexForCaret(lines, position);
             if (lineIndex < 0 || lineIndex >= lines.size()) {
                 return;
             }
 
             VisualLine line = lines.get(lineIndex);
-            double caretX = RichTextVisualLayoutHelper.xForIndex(line, caret);
-            double caretWidth = Math.max(1.0, editor.getFont().getFontData().spaceWidth() * editor.getDisplayScale());
+            double caretX = RichTextVisualLayoutHelper.xForIndex(line, position);
+            double caretWidth = Math.max(1.0, control.getFont().getFontData().spaceWidth() * control.getDisplayScale());
 
             scrollHorizontallyToInclude(caretX, caretWidth);
             scrollVerticallyToInclude(line.top(), line.top() + line.height());
@@ -2534,7 +2576,7 @@ public class TextPane extends Control implements RichTextPane {
             if (editor != null && caretVisibilityRequested) {
                 Bounds viewport = scrollPane.getViewportBounds();
                 if (viewport.getWidth() > 1.0 && viewport.getHeight() > 1.0) {
-                    ensureCaretVisible(editor, availableWidth);
+                    ensureTextPositionVisible(editor.getCaretPosition(), availableWidth);
                 } else {
                     if (editor.getCaretPosition() == editor.getLength()) {
                         scrollPane.setVvalue(1.0);
@@ -2842,75 +2884,16 @@ public class TextPane extends Control implements RichTextPane {
                 double availableWidth,
                 RichTextPaneLayoutHelper.Layout<InlineControlPlacement> layout
         ) {
-            selectionLayer.getChildren().clear();
+            renderRangeMarkers(layout, highlightLayer, control.textHighlights);
             caretLayer.getChildren().clear();
             caretNode = null;
 
-            if (editor == null && !control.isSelectable()) {
-                return;
-            }
-
             IndexRange selection = control.getSelection();
-            if (selection.getLength() > 0) {
-                int sourceSelStart = selection.getStart();
-                int sourceSelEnd = selection.getEnd();
-                int selStart = layout.layoutTextData().sourceToLayoutPosition(selection.getStart());
-                int selEnd = layout.layoutTextData().sourceToLayoutPosition(selection.getEnd());
-                FontUtil fontUtil = FontUtil.getInstance();
-
-                // Draw full-node selection markers for inline nodes based on source-range overlap.
-                for (InlineControlPlacement placement : layout.placements()) {
-                    if (placement.node() instanceof TableNode tableNode) {
-                        Bounds bounds = tableNode.getBoundsInParent();
-                        for (com.dua3.utility.math.geometry.Rectangle2f cell : RichTextTableHelper.selectionBounds(
-                                tableNode.tableLayout(), sourceSelStart, sourceSelEnd
-                        )) {
-                            Rectangle marker = new Rectangle(
-                                    bounds.getMinX() + cell.x(),
-                                    bounds.getMinY() + cell.y(),
-                                    Math.max(1.0, cell.width()),
-                                    Math.max(1.0, cell.height())
-                            );
-                            marker.setFill(javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35));
-                            selectionLayer.getChildren().add(marker);
-                        }
-                    } else {
-                        if (isInlinePlacementSelected(layout.layoutTextData(), placement, sourceSelStart, sourceSelEnd)) {
-                            Rectangle marker = createInlineSelectionMarker(placement);
-                            marker.setFill(javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35));
-                            selectionLayer.getChildren().add(marker);
-                        }
-                    }
-                }
-
-                for (List<FragmentedText.Fragment> line : layout.renderLines()) {
-                    if (!line.isEmpty()) {
-                        double lineTop = line.getFirst().y();
-                        double lineHeight = line.stream().mapToDouble(FragmentedText.Fragment::h).max().orElse(0.0);
-                        for (FragmentedText.Fragment fragment : line) {
-                            if (fragment.text() instanceof Run run) {
-                                int fragStart = run.getStart();
-                                int fragEnd = run.getEnd();
-                                int from = Math.max(selStart, fragStart);
-                                int to = Math.min(selEnd, fragEnd);
-                                if (from < to && !RichTextPaneLayoutHelper.hasInlineNode(run)) {
-                                    int relStart = from - fragStart;
-                                    int relEnd = to - fragStart;
-                                    double x1 = fragment.x() + textWidth(fontUtil, run, relStart, fragment.font());
-                                    double x2 = fragment.x() + textWidth(fontUtil, run, relEnd, fragment.font());
-                                    Rectangle marker = new Rectangle(
-                                            Math.min(x1, x2),
-                                            lineTop,
-                                            Math.max(1.0, Math.abs(x2 - x1)),
-                                            lineHeight
-                                    );
-                                    marker.setFill(javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35));
-                                    selectionLayer.getChildren().add(marker);
-                                }
-                            }
-                        }
-                    }
-                }
+            if ((editor != null || control.isSelectable()) && selection.getLength() > 0) {
+                Paint fill = javafx.scene.paint.Color.color(0.25, 0.45, 0.85, 0.35);
+                renderRangeMarkers(layout, selectionLayer, List.of(new TextHighlight(selection, fill)));
+            } else {
+                selectionLayer.getChildren().clear();
             }
 
             if (editor != null && ((TextEditorPane) control).isEditable() && hasEditorFocus(control)) {
@@ -2960,17 +2943,101 @@ public class TextPane extends Control implements RichTextPane {
             }
         }
 
-        private static boolean isInlinePlacementSelected(
-                RichTextPaneLayoutHelper.LayoutTextData layoutTextData,
-                InlineControlPlacement placement,
-                int sourceSelStart,
-                int sourceSelEnd
+        private static void renderRangeMarkers(
+                RichTextPaneLayoutHelper.Layout<InlineControlPlacement> layout, Pane layer, List<TextHighlight> highlights
         ) {
-            int from = layoutTextData.layoutToSourcePosition(placement.runStart());
-            int to = layoutTextData.layoutToSourcePosition(placement.runEnd());
-            int sourceFrom = Math.min(from, to);
-            int sourceTo = Math.max(from, to);
-            return sourceSelStart < sourceTo && sourceFrom < sourceSelEnd;
+            layer.getChildren().clear();
+            if (highlights.isEmpty()) {
+                return;
+            }
+
+            var textData = layout.layoutTextData();
+            var tables = layout.placements().stream().map(InlineControlPlacement::node)
+                    .filter(TableNode.class::isInstance).map(TableNode.class::cast)
+                    .map(node -> node.tableLayout().table()).distinct()
+                    .sorted(Comparator.comparingInt(RichTextTableHelper.Table::start)).toList();
+            NavigableMap<Integer, TextHighlight> sourceRanges = new TreeMap<>();
+            NavigableMap<Integer, TextHighlight> layoutRanges = new TreeMap<>();
+            for (TextHighlight highlight : highlights) {
+                IndexRange range = highlight.range();
+                if (range.getLength() > 0) {
+                    sourceRanges.put(range.getEnd(), highlight);
+                }
+                int start = textData.sourceToLayoutPosition(positionWithTablePlaceholders(range.getStart(), tables));
+                int end = textData.sourceToLayoutPosition(positionWithTablePlaceholders(range.getEnd(), tables));
+                if (start < end) {
+                    layoutRanges.put(end, new TextHighlight(new IndexRange(start, end), highlight.fill()));
+                }
+            }
+
+            for (InlineControlPlacement placement : layout.placements()) {
+                if (placement.node() instanceof TableNode tableNode) {
+                    var table = tableNode.tableLayout().table();
+                    Bounds bounds = tableNode.getBoundsInParent();
+                    for (var highlight : sourceRanges.tailMap(table.start(), false).values()) {
+                        if (highlight.range().getStart() >= table.end()) {
+                            break;
+                        }
+                        for (var cell : RichTextTableHelper.selectionBounds(tableNode.tableLayout(),
+                                highlight.range().getStart(), highlight.range().getEnd())) {
+                            addRangeMarker(layer, new Rectangle(bounds.getMinX() + cell.x(), bounds.getMinY() + cell.y(),
+                                    Math.max(1.0, cell.width()), Math.max(1.0, cell.height())), highlight.fill());
+                        }
+                    }
+                } else {
+                    var highlight = layoutRanges.higherEntry(placement.runStart());
+                    if (highlight != null && highlight.getValue().range().getStart() < placement.runEnd()) {
+                        addRangeMarker(layer, createInlineSelectionMarker(placement), highlight.getValue().fill());
+                    }
+                }
+            }
+
+            FontUtil fontUtil = FontUtil.getInstance();
+            for (List<FragmentedText.Fragment> line : layout.renderLines()) {
+                if (line.isEmpty()) {
+                    continue;
+                }
+                double lineTop = line.getFirst().y();
+                double lineHeight = line.stream().mapToDouble(FragmentedText.Fragment::h).max().orElse(0.0);
+                for (FragmentedText.Fragment fragment : line) {
+                    if (!(fragment.text() instanceof Run run) || RichTextPaneLayoutHelper.hasInlineNode(run)) {
+                        continue;
+                    }
+                    int fragStart = run.getStart();
+                    for (var highlight : layoutRanges.tailMap(fragStart, false).values()) {
+                        IndexRange range = highlight.range();
+                        if (range.getStart() >= run.getEnd()) {
+                            break;
+                        }
+                        int from = Math.max(range.getStart(), fragStart);
+                        int to = Math.min(range.getEnd(), run.getEnd());
+                        double x1 = fragment.x() + textWidth(fontUtil, run, from - fragStart, fragment.font());
+                        double x2 = fragment.x() + textWidth(fontUtil, run, to - fragStart, fragment.font());
+                        addRangeMarker(layer, new Rectangle(Math.min(x1, x2), lineTop,
+                                Math.max(1.0, Math.abs(x2 - x1)), lineHeight), highlight.fill());
+                    }
+                }
+            }
+        }
+
+        private static int positionWithTablePlaceholders(int position, List<RichTextTableHelper.Table> tables) {
+            int removed = 0;
+            for (var table : tables) {
+                if (position < table.start()) {
+                    break;
+                }
+                if (position < table.end()) {
+                    return table.start() - removed;
+                }
+                // A table becomes one inline placeholder followed by a newline in the layout source.
+                removed += table.end() - table.start() - 2;
+            }
+            return position - removed;
+        }
+
+        private static void addRangeMarker(Pane layer, Rectangle marker, Paint fill) {
+            marker.setFill(fill);
+            layer.getChildren().add(marker);
         }
 
         private static Rectangle createInlineSelectionMarker(InlineControlPlacement placement) {
